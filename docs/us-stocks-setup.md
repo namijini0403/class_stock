@@ -19,7 +19,7 @@
 1. [Alpha Vantage 키 발급](https://www.alphavantage.co/support/#api-key)에서 계정을 준비한다. 키 값은 채팅·Git에 올리지 않는다.
 2. 학교 교육 프로젝트 지원을 신청하면서 `TIME_SERIES_DAILY_ADJUSTED`, `FX_DAILY`의 USD/KRW 접근과 학생 화면의 시세 표시 권한을 확인한다. Daily Adjusted는 공식 문서상 Premium이다. 일반 무료 키만으로 충분하다고 가정하지 않는다. 교육 지원이 Premium 접근까지 포함하는지도 확인한다.
 3. Railway의 `class_stock` → production → Variables에 `ALPHA_VANTAGE_API_KEY`를 저장한다. 필요한 접근과 표시 권한이 확인되면 `US_MARKET_ENABLED=true`로 설정한다. 유료 계약은 별도 결정이며 코드 배포가 구독을 생성하지 않는다.
-4. 재배포 후 `/api/health`의 `marketData.us`에서 `configured`, `enabled`, `ready`, `asOfDate`, `fxAsOfDate`, `requestsUsed`, `error`를 확인한다. 첫 정상 배치는 약 10분 이상 걸리며, 예약 시간 밖이면 다음 확인 시간까지 기다린다.
+4. 재배포 후 `/api/config`의 `marketData.us`(`/api/health`는 로그인 없이 ok/db만 준다)에서 `configured`, `enabled`, `ready`, `asOfDate`, `fxAsOfDate`, `requestsUsed`, `error`를 확인한다. 첫 정상 배치는 약 10분 이상 걸리며, 예약 시간 밖이면 다음 확인 시간까지 기다린다.
 5. 별도 시험반에서 미국 종목 매수·매도와 교사 평가액을 확인한 뒤 수업에 사용한다.
 
 기존 운영 계정에는 미국 API 키가 없었으므로 이 릴리스에서는 활성화하지 않았다. 개발용 가격은 로컬 격리 DB에서만 사용했으며 운영 데이터로 올리지 않았다.

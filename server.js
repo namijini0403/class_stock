@@ -563,7 +563,10 @@ const server=http.createServer(async(req,res)=>{
     if(!dbReady&&url.pathname.startsWith('/api/')&&!DB_OPTIONAL_API_PATHS.has(url.pathname)) return sendJson(res,503,{error:'서버가 준비 중입니다. 잠시 후 다시 시도하세요.'});
     if(req.method==='GET'&&url.pathname==='/api/health'){
       const dbOk=await dbPingOk();
-      const hc=dbOk?await healthCounts():healthCountsCache;
+      // 로그인 없는 호출(Railway 상태 확인 포함)에는 상태만 준다. 내부 카운터·학생 수 등은 교사·관리자 로그인 때만.
+      let healthActor=null; if(dbOk){try{healthActor=await getTeacherActor(req);}catch{healthActor=null;}}
+      if(!healthActor) return sendJson(res,dbOk?200:503,{ok:dbOk,db:dbOk});
+      const hc=await healthCounts();
       return sendJson(res,dbOk?200:503,{ok:dbOk,db:dbOk,mode:kisMarket.enabled?'KIS_KR_PERSONAL':'OFFICIAL_DELAYED_KR',requestCount,tradeCount,rejectedTradeCount,quoteFetchCount,newsFetchCount,universeCount:universe.stocks.length,retiredCount:universe.retired.size,universeSource:universe.source,marketData:marketDataStatus(),marketDataRefreshMs:PUBLIC_DATA_REFRESH_MS,tradeFeeRate:tradeFeeRate(),corporateActions:hc.corporateActions,students:hc.students,uptimeSec:Math.round(process.uptime())});
     }
     if(req.method==='GET'&&url.pathname==='/api/config'){if(marketData.kr.size===0)marketData.refreshKr(false).catch(e=>console.warn('[국내시세] 초기 적재 실패:',e.message));return sendJson(res,200,{initialCash:INITIAL_CASH,aiJournalEnabled:journal.enabled(),mode:kisMarket.enabled?'KIS_KR_PERSONAL':'OFFICIAL_DELAYED_KR',marketData:marketDataStatus(),marketDataRefreshMs:PUBLIC_DATA_REFRESH_MS,newsEnabled:true,newsAuto:true,newsProvider:NAVER_ENABLED?'네이버 우선 + 공개뉴스 자동':'공개뉴스 자동',tradeFeeRate:tradeFeeRate(),universe:{count:universe.stocks.length,retiredCount:universe.retired.size,source:universe.source,updatedAt:universe.lastUpdatedAt},popular:POPULAR_CODES.map(getStock).filter(s=>s&&s.active!==false).map(stockView)});}

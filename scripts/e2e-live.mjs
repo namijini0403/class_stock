@@ -23,9 +23,11 @@ async function call(path, { method = 'GET', body, token } = {}) {
 async function main() {
   console.log(`대상: ${BASE} / 학급 ${CLASS_CODE}`);
   const h = await call('/api/health');
-  ok(h.status === 200 && h.d.ok === true && h.d.db === true, `health 200/ok/db (status=${h.status}, mode=${h.d.mode})`);
-  ok(h.d.mode === 'OFFICIAL_DELAYED_KR', `국내 전용 모드 (mode=${h.d.mode})`);
-  const kr = h.d.marketData?.kr || {};
+  ok(h.status === 200 && h.d.ok === true && h.d.db === true, `health 200/ok/db (status=${h.status})`);
+  // /api/health 는 로그인 없이 ok/db 만 준다. 모드·시세 상태는 공개 /api/config 에서 확인한다.
+  const cfg0 = await call('/api/config');
+  ok(cfg0.d.mode === 'OFFICIAL_DELAYED_KR', `국내 전용 모드 (mode=${cfg0.d.mode})`);
+  const kr = cfg0.d.marketData?.kr || {};
   ok(kr.configured === true, `공공데이터 키 설정됨 (configured=${kr.configured})`);
   ok(Number(kr.count) > 2000, `국내 시세 적재 (count=${kr.count}, asOfDate=${kr.asOfDate}, error=${kr.error || '없음'})`);
 
