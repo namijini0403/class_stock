@@ -555,6 +555,7 @@ const portalGuard=createPortalGuard({allowNativeAuth:true,app:'stock',origin:'ht
  return !name.startsWith('/teacher') && !name.startsWith('/api/teacher') && !name.startsWith('/api/admin');
 }});
 const server=http.createServer(async(req,res)=>{
+  if((req.method==='GET'||req.method==='HEAD')&&String(req.url).split('?')[0]==='/robots.txt'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return res.end('User-agent: *\nDisallow: /\n');}
   if(!(await portalGuard(req,res)))return;
   requestCount++;
   const url=new URL(req.url,`http://${req.headers.host||'localhost'}`);
