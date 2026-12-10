@@ -1,6 +1,6 @@
 {
-  "source": "FINANCE_PUBLIC_DATA_KR",
-  "updatedAt": "2026-08-14T07:31:07.723Z",
+  "source": "FINANCE_PUBLIC_DATA",
+  "updatedAt": "2026-11-03T05:10:04.052Z",
   "stocks": [
     {
       "code": "296520",
@@ -597,15 +597,6 @@
       "isinCd": "KR7337840003"
     },
     {
-      "code": "279060",
-      "name": "이노벡스",
-      "market": "KONEX",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7279060008"
-    },
-    {
       "code": "208850",
       "name": "이비테크",
       "market": "KONEX",
@@ -685,15 +676,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7076340009"
-    },
-    {
-      "code": "250030",
-      "name": "진코스텍",
-      "market": "KONEX",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7250030004"
     },
     {
       "code": "233990",
@@ -892,24 +874,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7266350008"
-    },
-    {
-      "code": "327610",
-      "name": "펨토바이오메드",
-      "market": "KONEX",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7327610002"
-    },
-    {
-      "code": "341170",
-      "name": "퓨쳐메디신",
-      "market": "KONEX",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7341170009"
     },
     {
       "code": "296160",
@@ -1173,15 +1137,6 @@
       "isinCd": "KR7026910000"
     },
     {
-      "code": "465320",
-      "name": "교보15호스팩",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7465320000"
-    },
-    {
       "code": "482520",
       "name": "교보16호스팩",
       "market": "KOSDAQ",
@@ -1243,15 +1198,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7060480001"
-    },
-    {
-      "code": "078130",
-      "name": "국일제지",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7078130002"
     },
     {
       "code": "307750",
@@ -1335,6 +1281,15 @@
       "isinCd": "KYG3931T1076"
     },
     {
+      "code": "486510",
+      "name": "글로벌테크놀로지",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7486510001"
+    },
+    {
       "code": "204620",
       "name": "글로벌텍스프리",
       "market": "KOSDAQ",
@@ -1396,6 +1351,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7420770000"
+    },
+    {
+      "code": "282620",
+      "name": "기도산업",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7282620004"
     },
     {
       "code": "035460",
@@ -1516,7 +1480,7 @@
     },
     {
       "code": "242040",
-      "name": "나무에이엑스",
+      "name": "나무AX",
       "market": "KOSDAQ",
       "active": true,
       "tradingHalt": false,
@@ -2010,6 +1974,15 @@
       "isinCd": "KR7085670008"
     },
     {
+      "code": "417030",
+      "name": "니어스랩",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7417030004"
+    },
+    {
       "code": "064260",
       "name": "다날",
       "market": "KOSDAQ",
@@ -2215,15 +2188,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7129920005"
-    },
-    {
-      "code": "471050",
-      "name": "대신밸런스제17호스팩",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7471050005"
     },
     {
       "code": "482690",
@@ -2476,6 +2440,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7213420003"
+    },
+    {
+      "code": "266690",
+      "name": "덕산넵코어스",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7266690007"
     },
     {
       "code": "317330",
@@ -2953,15 +2926,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7031860000"
-    },
-    {
-      "code": "196490",
-      "name": "디에이테크놀로지",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7196490007"
     },
     {
       "code": "066900",
@@ -3451,7 +3415,7 @@
     },
     {
       "code": "038060",
-      "name": "루멘스",
+      "name": "루멘스바이오스",
       "market": "KOSDAQ",
       "active": true,
       "tradingHalt": false,
@@ -3862,6 +3826,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7058110008"
+    },
+    {
+      "code": "179880",
+      "name": "멜콘",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7179880000"
     },
     {
       "code": "072770",
@@ -4405,7 +4378,7 @@
     },
     {
       "code": "457600",
-      "name": "벡트",
+      "name": "벡트로보틱스",
       "market": "KOSDAQ",
       "active": true,
       "tradingHalt": false,
@@ -4519,6 +4492,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7064480007"
+    },
+    {
+      "code": "468670",
+      "name": "브릴스",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7468670005"
     },
     {
       "code": "365900",
@@ -4816,6 +4798,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7065450009"
+    },
+    {
+      "code": "210120",
+      "name": "빅텐츠",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7210120002"
     },
     {
       "code": "044480",
@@ -5628,15 +5619,6 @@
       "isinCd": "KR7011560000"
     },
     {
-      "code": "396300",
-      "name": "세아메카닉스",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7396300006"
-    },
-    {
       "code": "100700",
       "name": "세운메디칼",
       "market": "KOSDAQ",
@@ -5853,15 +5835,6 @@
       "isinCd": "KR7032680001"
     },
     {
-      "code": "032685",
-      "name": "소프트센우",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7032681009"
-    },
-    {
       "code": "258790",
       "name": "소프트캠프",
       "market": "KOSDAQ",
@@ -5952,15 +5925,6 @@
       "isinCd": "KR7050960004"
     },
     {
-      "code": "084180",
-      "name": "수성웹툰",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7084180009"
-    },
-    {
       "code": "253840",
       "name": "수젠텍",
       "market": "KOSDAQ",
@@ -6031,6 +5995,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7066590001"
+    },
+    {
+      "code": "386380",
+      "name": "스카이랩스",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7386380000"
     },
     {
       "code": "276040",
@@ -6177,15 +6150,6 @@
       "isinCd": "KR7340810001"
     },
     {
-      "code": "269620",
-      "name": "시스웍",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7269620001"
-    },
-    {
       "code": "056090",
       "name": "시지메드텍",
       "market": "KOSDAQ",
@@ -6292,15 +6256,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7002800001"
-    },
-    {
-      "code": "472220",
-      "name": "신영스팩10호",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7472220003"
     },
     {
       "code": "017000",
@@ -7482,15 +7437,6 @@
       "isinCd": "KR7140670001"
     },
     {
-      "code": "096610",
-      "name": "알에프세미",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7096610001"
-    },
-    {
       "code": "061040",
       "name": "알에프텍",
       "market": "KOSDAQ",
@@ -7507,15 +7453,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7148250004"
-    },
-    {
-      "code": "123010",
-      "name": "알엔티엑스",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7123010001"
     },
     {
       "code": "476830",
@@ -7923,6 +7860,15 @@
       "isinCd": "KR7041510009"
     },
     {
+      "code": "078130",
+      "name": "에스엠국일",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7078130002"
+    },
+    {
       "code": "460870",
       "name": "에스엠씨지",
       "market": "KOSDAQ",
@@ -7975,15 +7921,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7398120006"
-    },
-    {
-      "code": "472230",
-      "name": "에스케이증권제11호스팩",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7472230002"
     },
     {
       "code": "473000",
@@ -8805,6 +8742,15 @@
       "isinCd": "KR7348370008"
     },
     {
+      "code": "134580",
+      "name": "엔키AX",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7134580000"
+    },
+    {
       "code": "069410",
       "name": "엔텔스",
       "market": "KOSDAQ",
@@ -8821,15 +8767,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7227950003"
-    },
-    {
-      "code": "291230",
-      "name": "엔피",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7291230001"
     },
     {
       "code": "048830",
@@ -9064,6 +9001,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7105550008"
+    },
+    {
+      "code": "359410",
+      "name": "영광",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7359410008"
     },
     {
       "code": "060850",
@@ -9948,15 +9894,6 @@
       "isinCd": "KR7008370009"
     },
     {
-      "code": "008290",
-      "name": "원풍물산",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7008290009"
-    },
-    {
       "code": "101160",
       "name": "월덱스",
       "market": "KOSDAQ",
@@ -10126,15 +10063,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7038620001"
-    },
-    {
-      "code": "299900",
-      "name": "위지윅스튜디오",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7299900001"
     },
     {
       "code": "036090",
@@ -10369,15 +10297,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7049520000"
-    },
-    {
-      "code": "473050",
-      "name": "유안타제15호스팩",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7473050003"
     },
     {
       "code": "474490",
@@ -11028,6 +10947,15 @@
       "isinCd": "KR7465480002"
     },
     {
+      "code": "950260",
+      "name": "인제니아테라퓨틱스(Reg.S)",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR8840280000"
+    },
+    {
       "code": "037330",
       "name": "인지디스플레",
       "market": "KOSDAQ",
@@ -11125,6 +11053,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7064290000"
+    },
+    {
+      "code": "420610",
+      "name": "인텔리빅스",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7420610008"
     },
     {
       "code": "189300",
@@ -12063,6 +12000,15 @@
       "isinCd": "KR7285800009"
     },
     {
+      "code": "250030",
+      "name": "진코스텍",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7250030004"
+    },
+    {
       "code": "085660",
       "name": "차바이오텍",
       "market": "KOSDAQ",
@@ -12234,15 +12180,6 @@
       "isinCd": "KR7198080004"
     },
     {
-      "code": "210120",
-      "name": "캔버스엔",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7210120002"
-    },
-    {
       "code": "050110",
       "name": "캠시스",
       "market": "KOSDAQ",
@@ -12286,6 +12223,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7078340007"
+    },
+    {
+      "code": "291230",
+      "name": "컴투스엔",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7291230001"
     },
     {
       "code": "063080",
@@ -12666,15 +12612,6 @@
       "isinCd": "KR7391710001"
     },
     {
-      "code": "046070",
-      "name": "코다코",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7046070009"
-    },
-    {
       "code": "047770",
       "name": "코데즈컴바인",
       "market": "KOSDAQ",
@@ -12781,15 +12718,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7360350003"
-    },
-    {
-      "code": "082660",
-      "name": "코스나인",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7082660002"
     },
     {
       "code": "043710",
@@ -12901,21 +12829,12 @@
     },
     {
       "code": "282880",
-      "name": "코윈테크",
+      "name": "코윈로보틱스",
       "market": "KOSDAQ",
       "active": true,
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7282880004"
-    },
-    {
-      "code": "121850",
-      "name": "코이즈",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7121850002"
     },
     {
       "code": "448710",
@@ -13188,6 +13107,15 @@
       "isinCd": "KYG2115T1076"
     },
     {
+      "code": "439270",
+      "name": "크리에이츠",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7439270000"
+    },
+    {
       "code": "045520",
       "name": "크린앤사이언스",
       "market": "KOSDAQ",
@@ -13321,15 +13249,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7065130007"
-    },
-    {
-      "code": "134580",
-      "name": "탑코미디어",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7134580000"
     },
     {
       "code": "023160",
@@ -14754,24 +14673,6 @@
       "isinCd": "KR7417180007"
     },
     {
-      "code": "469900",
-      "name": "하나31호스팩",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7469900005"
-    },
-    {
-      "code": "475240",
-      "name": "하나32호스팩",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7475240008"
-    },
-    {
       "code": "475250",
       "name": "하나33호스팩",
       "market": "KOSDAQ",
@@ -15681,15 +15582,6 @@
       "isinCd": "KR7115160004"
     },
     {
-      "code": "028080",
-      "name": "휴맥스홀딩스",
-      "market": "KOSDAQ",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7028080000"
-    },
-    {
       "code": "200670",
       "name": "휴메딕스",
       "market": "KOSDAQ",
@@ -16221,6 +16113,15 @@
       "isinCd": "KR7036640001"
     },
     {
+      "code": "396300",
+      "name": "HT로보틱스",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7396300006"
+    },
+    {
       "code": "469480",
       "name": "IBKS제24호스팩",
       "market": "KOSDAQ",
@@ -16554,6 +16455,15 @@
       "isinCd": "KR7086960002"
     },
     {
+      "code": "123010",
+      "name": "MSDI",
+      "market": "KOSDAQ",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7123010001"
+    },
+    {
       "code": "053290",
       "name": "NE능률",
       "market": "KOSDAQ",
@@ -16654,7 +16564,7 @@
     },
     {
       "code": "091340",
-      "name": "S&K폴리텍",
+      "name": "S&K글로벌",
       "market": "KOSDAQ",
       "active": true,
       "tradingHalt": false,
@@ -16984,15 +16894,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7012610002"
-    },
-    {
-      "code": "009140",
-      "name": "경인전자",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7009140005"
     },
     {
       "code": "013580",
@@ -18084,15 +17985,6 @@
       "isinCd": "KR7102260007"
     },
     {
-      "code": "000640",
-      "name": "동아쏘시오홀딩스",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7000640003"
-    },
-    {
       "code": "170900",
       "name": "동아에스티",
       "market": "KOSPI",
@@ -18100,6 +17992,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7170900005"
+    },
+    {
+      "code": "000640",
+      "name": "동아제약",
+      "market": "KOSPI",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7000640003"
     },
     {
       "code": "028100",
@@ -18136,15 +18037,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7084670009"
-    },
-    {
-      "code": "082640",
-      "name": "동양생명",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7082640004"
     },
     {
       "code": "001525",
@@ -18543,15 +18435,6 @@
       "isinCd": "KR7357430008"
     },
     {
-      "code": "001080",
-      "name": "만호제강",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7001080001"
-    },
-    {
       "code": "088980",
       "name": "맥쿼리인프라",
       "market": "KOSPI",
@@ -18928,15 +18811,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7011390002"
-    },
-    {
-      "code": "005030",
-      "name": "부산주공",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7005030002"
     },
     {
       "code": "006740",
@@ -19524,15 +19398,6 @@
       "isinCd": "KR7004410007"
     },
     {
-      "code": "004415",
-      "name": "서울식품우",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7004411005"
-    },
-    {
       "code": "021050",
       "name": "서원",
       "market": "KOSPI",
@@ -19612,15 +19477,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7000180000"
-    },
-    {
-      "code": "002420",
-      "name": "세기상사",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7002420008"
     },
     {
       "code": "004360",
@@ -20548,6 +20404,15 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7017370008"
+    },
+    {
+      "code": "002420",
+      "name": "우양피앤엘",
+      "market": "KOSPI",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7002420008"
     },
     {
       "code": "105840",
@@ -21513,15 +21378,6 @@
       "isinCd": "KR7377300009"
     },
     {
-      "code": "006380",
-      "name": "카프로",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7006380000"
-    },
-    {
       "code": "279570",
       "name": "케이뱅크",
       "market": "KOSPI",
@@ -21558,13 +21414,13 @@
       "isinCd": "KR7281820001"
     },
     {
-      "code": "381970",
-      "name": "케이카",
+      "code": "009140",
+      "name": "케이아이이",
       "market": "KOSPI",
       "active": true,
       "tradingHalt": false,
       "liquidation": false,
-      "isinCd": "KR7381970003"
+      "isinCd": "KR7009140005"
     },
     {
       "code": "145270",
@@ -22150,15 +22006,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7006490007"
-    },
-    {
-      "code": "009810",
-      "name": "플레이그램",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7009810003"
     },
     {
       "code": "086790",
@@ -22789,15 +22636,6 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7180640005"
-    },
-    {
-      "code": "005110",
-      "name": "한창",
-      "market": "KOSPI",
-      "active": true,
-      "tradingHalt": false,
-      "liquidation": false,
-      "isinCd": "KR7005110002"
     },
     {
       "code": "009460",
@@ -24195,6 +24033,15 @@
       "isinCd": "KR7003620002"
     },
     {
+      "code": "381970",
+      "name": "KG모빌리티플랫폼",
+      "market": "KOSPI",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7381970003"
+    },
+    {
       "code": "016380",
       "name": "KG스틸",
       "market": "KOSPI",
@@ -24517,6 +24364,24 @@
       "tradingHalt": false,
       "liquidation": false,
       "isinCd": "KR7383800000"
+    },
+    {
+      "code": "009810",
+      "name": "MDS스피어",
+      "market": "KOSPI",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7009810003"
+    },
+    {
+      "code": "001080",
+      "name": "MH머트리얼즈",
+      "market": "KOSPI",
+      "active": true,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7001080001"
     },
     {
       "code": "023150",
@@ -25140,5 +25005,292 @@
       "isinCd": "KR7037270006"
     }
   ],
-  "retiredStocks": []
+  "retiredStocks": [
+    {
+      "code": "279060",
+      "name": "이노벡스",
+      "market": "KONEX",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7279060008",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "327610",
+      "name": "펨토바이오메드",
+      "market": "KONEX",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7327610002",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "341170",
+      "name": "퓨쳐메디신",
+      "market": "KONEX",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7341170009",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "465320",
+      "name": "교보15호스팩",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7465320000",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "471050",
+      "name": "대신밸런스제17호스팩",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7471050005",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "196490",
+      "name": "디에이테크놀로지",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7196490007",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "032685",
+      "name": "소프트센우",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7032681009",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "084180",
+      "name": "수성웹툰",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7084180009",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "269620",
+      "name": "시스웍",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7269620001",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "472220",
+      "name": "신영스팩10호",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7472220003",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "096610",
+      "name": "알에프세미",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7096610001",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "472230",
+      "name": "에스케이증권제11호스팩",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7472230002",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "008290",
+      "name": "원풍물산",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7008290009",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "299900",
+      "name": "위지윅스튜디오",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7299900001",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "473050",
+      "name": "유안타제15호스팩",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7473050003",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "046070",
+      "name": "코다코",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7046070009",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "082660",
+      "name": "코스나인",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7082660002",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "121850",
+      "name": "코이즈",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7121850002",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "469900",
+      "name": "하나31호스팩",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7469900005",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "028080",
+      "name": "휴맥스홀딩스",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7028080000",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "082640",
+      "name": "동양생명",
+      "market": "KOSPI",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7082640004",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "005030",
+      "name": "부산주공",
+      "market": "KOSPI",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7005030002",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "004415",
+      "name": "서울식품우",
+      "market": "KOSPI",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7004411005",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "006380",
+      "name": "카프로",
+      "market": "KOSPI",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7006380000",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "005110",
+      "name": "한창",
+      "market": "KOSPI",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7005110002",
+      "removedAt": "2026-11-02T02:10:04.788Z",
+      "removedReason": "SOURCE_REMOVED"
+    },
+    {
+      "code": "475240",
+      "name": "하나32호스팩",
+      "market": "KOSDAQ",
+      "active": false,
+      "tradingHalt": false,
+      "liquidation": false,
+      "isinCd": "KR7475240008",
+      "removedAt": "2026-11-03T05:10:04.052Z",
+      "removedReason": "SOURCE_REMOVED"
+    }
+  ]
 }

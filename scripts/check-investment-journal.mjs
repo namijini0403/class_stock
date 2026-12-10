@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+const require=createRequire(import.meta.url);
+const j=require('../lib/investment-journal');
+const {accountStateView}=require('../lib/us-market');
+const answers={company:'반도체와 스마트폰을 만드는 회사',reason:'제품이 편리해서 계속 사용하는 사람이 많을 것 같아요.'};
+assert.equal(j.readAnswers(),null);assert.equal(j.readAnswers({company:' ',reason:''}),null);assert.equal(j.readAnswers({company:' ',reason:'이유'}).reason,'이유');
+assert.throws(()=>j.readAnswers({...answers,reason:'가'.repeat(501)}));
+assert.deepEqual(j.readAnswers(answers),answers);
+assert.equal(j.dayKey(new Date('2026-10-31T15:00:00Z')),'2026-11-01');
+const source=readFileSync(new URL('../server.js',import.meta.url),'utf8');
+const ctx={structuredClone,crypto,getStock:()=>({code:'005930',name:'삼성전자',market:'KOSPI'}),stockTradeBlockReason:()=>'',usStock:()=>null,calcFee:()=>0,tradeFeeRate:()=>0,safeStr:s=>s};
+vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('function applyTrade('),source.indexOf('\nfunction actionLabel(')),ctx);
+const initial={cash:10000,initialCash:10000,holdings:{},transactions:[]};
+assert.throws(()=>ctx.applyTrade(initial,'BUY','005930',1,{price:20000}));
+assert.equal(initial.cash,10000);
+let next=ctx.applyTrade(initial,'BUY','005930',1,{price:1000}).next;
+assert.equal(j.record(next,'005930',answers,{grade:'excellent',feedback:'구체적이에요.'},'2026-11-01').reward,1000);
+assert.equal(next.cash,10000);
+j.record(next,'005930',answers,{grade:'excellent'},'2026-11-01');assert.equal(next.cash,10000);
+next=ctx.applyTrade(next,'BUY','005930',1,{price:1000}).next;
+assert.equal(j.record(next,'005930',answers,{grade:'excellent'},'2026-11-01').reward,0);
+next.transactions=[];assert.ok(j.hasReward(next,'005930','2026-11-01'));
+next=ctx.applyTrade(next,'BUY','005930',1,{price:1000}).next;
+assert.equal(j.record(next,'005930',answers,{grade:'basic'},'2026-11-02').reward,500);
+assert.equal(next.journalRewardTotal,1500);
+const view=accountStateView(next);assert.equal(view.journalRewardTotal,1500);assert.equal(view.transactions[0].journal.reward,500);
+const sold=ctx.applyTrade(next,'SELL','005930',1,{price:1000}).next;
+assert.throws(()=>j.record(sold,'005930',answers,{grade:'excellent'}));
+const stock={code:'005930',name:'삼성전자'};
+let request;
+const response=result=>async(url,opt)=>{request=JSON.parse(opt.body);return {ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(result)}]}]})};};
+assert.equal((await j.evaluate(stock,answers,{fetchImpl:response({grade:'basic',feedback:'잘 썼어요.'})})).grade,'basic');
+assert.equal(request.store,false);assert.ok(!request.input.includes('nickname'));assert.equal(request.max_output_tokens,700);
+await assert.rejects(j.evaluate(stock,answers,{fetchImpl:response({grade:'excellent',feedback:1000})}));
+await assert.rejects(j.evaluate(stock,answers,{fetchImpl:response({grade:'bonus',feedback:'더 지급'})}));
+await assert.rejects(j.evaluate(stock,answers,{fetchImpl:async()=>({ok:false,status:429})}));
+const sctx={structuredClone,accountStateView,usStock:()=>null,marketData:{quote:()=>({price:1000})},getStock:()=>({})};
+vm.createContext(sctx);vm.runInContext(source.slice(source.indexOf('function summarizeState('),source.indexOf('\nfunction serveStatic(')),sctx);
+assert.equal(sctx.summarizeState(next).profit,0);
+console.log('PASS: 답변 검증, 한국 날짜, 거래 실패, 보상/중복 방지, 이력 절삭, 매도, 상태 투영, AI 오류, 수익률 분리');
+
+// Execute the actual route with an in-memory transaction boundary: failed callbacks never commit.
+let saved=structuredClone(initial),evaluation={grade:'excellent',feedback:'구체적이에요.'},calls=0;
+const routeCtx={...ctx,journal:{...j,enabled:()=>true,evaluate:async()=>{calls++;if(evaluation instanceof Error)throw evaluation;return evaluation;}},
+  req:{method:'POST'},url:{pathname:'/api/trade'},res:{},getStudentAuth:()=>({sid:'test',epo:0}),rateLimitOk:()=>true,
+  canUsePersonalQuotes:async()=>true,quoteForTrade:async()=>({price:1000}),readJson:async()=>({side:'BUY',code:'005930',qty:1,journal:answers}),
+  sendJson:(_res,status,body)=>({status,body}),tradeCount:0,rejectedTradeCount:0,
+  withStudentState:async(_id,_epoch,fn)=>{const out=await fn(structuredClone(saved));saved=out.state;return out;}};
+vm.createContext(routeCtx);
+vm.runInContext(source.slice(source.indexOf('function applyTrade('),source.indexOf('\nfunction actionLabel(')),routeCtx);
+const from=source.indexOf("    if(req.method==='POST'&&url.pathname==='/api/trade')");
+const to=source.indexOf("    if(req.method==='POST'&&url.pathname==='/api/transaction/comment')",from);
+vm.runInContext('async function route(){'+source.slice(from,to)+'}',routeCtx);
+assert.equal((await routeCtx.route()).status,200);assert.equal(saved.cash,10000);assert.equal(calls,1);
+assert.equal((await routeCtx.route()).status,200);assert.equal(saved.cash,9000);assert.equal(calls,1);
+saved=structuredClone(initial);evaluation={grade:'revise',feedback:'회사 설명을 보완해 주세요.'};
+assert.equal((await routeCtx.route()).status,200);assert.equal(saved.cash,9000);assert.equal(saved.transactions[0].journal.reward,0);
+saved=structuredClone(initial);evaluation=new Error('AI 연결 오류');assert.equal((await routeCtx.route()).status,200);assert.equal(saved.transactions[0].journal.reward,0);assert.equal(saved.transactions[0].journal.grade,'unavailable');
+for(const input of [undefined,{company:'',reason:''},{company:'회사 설명',reason:''}]){saved=structuredClone(initial);calls=0;routeCtx.readJson=async()=>({side:'BUY',code:'005930',qty:1,journal:input});assert.equal((await routeCtx.route()).status,200);assert.equal(saved.cash,9000);assert.equal(calls,0);assert.equal(saved.journalRewardTotal,undefined);}
+saved.cash=0;calls=0;assert.equal((await routeCtx.route()).status,400);assert.equal(calls,0);
+console.log('PASS: 실제 매수 라우트의 보상, 중복 호출, 빈 답변·일부 답변·보완/AI 실패에도 보상 없이 매수, 잔액 부족 시 API 미호출');
+
+const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+const elements=new Map();
+const element=id=>{if(!elements.has(id))elements.set(id,{value:'',textContent:'',open:true,classList:{classes:new Set(),add(k){this.classes.add(k)},remove(k){this.classes.delete(k)},toggle(k,on){on?this.add(k):this.remove(k)}}});return elements.get(id)};
+const ui=vm.createContext({console,setTimeout,clearTimeout,clearInterval,localStorage:{getItem:()=>null},document:{querySelector:element}});
+vm.runInContext(app.slice(0,app.indexOf("$('#joinBtn').onclick=join;")),ui);
+vm.runInContext("config={aiJournalEnabled:true};updateEstimate=()=>{};setTradeSide('BUY');",ui);
+assert.equal(element('#journalFields').classList.classes.has('hidden'),false);
+vm.runInContext("setTradeSide('SELL')",ui);assert.equal(element('#journalFields').classList.classes.has('hidden'),true);
+const html=vm.runInContext(`journalMarkup({journal:{company:'<img src=x onerror=alert(1)>',reason:'<script>bad</script>',feedback:'<b>AI</b>',reward:1000}})`,ui);
+assert.ok(!html.includes('<img'));assert.ok(!html.includes('<script>'));assert.ok(html.includes('&lt;img'));
+console.log('PASS: 매수/매도 입력 전환 및 학생 답변·AI 피드백 HTML 이스케이프');
+let focused=false,scrolled=false;
+element('#journalFeedback').focus=()=>{focused=true};
+element('#journalFeedback').scrollIntoView=()=>{scrolled=true};
+element('#tradeQty').value='1';
+vm.runInContext("state={cash:1000000};selectedCode='005930';tradeSide='BUY';let submitted;api=async(url,opt)=>{submitted=JSON.parse(opt.body);throw new Error('TEST_SENT');};",ui);
+await vm.runInContext('submitTrade()',ui);
+assert.equal(vm.runInContext('submitted.journal',ui),undefined);
+assert.equal(vm.runInContext('submitted.side',ui),'BUY');
+element('#journalCompany').value='회사';element('#journalReason').value='';
+await vm.runInContext('submitTrade()',ui);assert.equal(vm.runInContext('submitted.journal.company',ui),'회사');
+element('#tradeQty').value='0';
+await vm.runInContext('submitTrade()',ui);assert.match(element('#journalFeedback').textContent,/수량/);assert.ok(focused&&scrolled);
+console.log('PASS: 빈 답변·일부 답변도 매수 요청 전송, 잘못된 수량은 창 안에 안내');

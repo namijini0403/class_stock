@@ -56,6 +56,12 @@
         </div>
       </div>
 
+      <aside class="kr-session-banner" aria-label="한국 정규장 안내">
+        <strong id="krSessionStatus" role="status">한국 정규장 일정을 확인하고 있어요.</strong>
+        <p id="krSessionHours">정규장 09:00~15:30 (한국시간)</p>
+        <p id="krPriceMode">국내 시세는 실시간이 아닌 공식 일별 종가예요. 서버가 하루 1회 새 자료를 확인해요.</p>
+      </aside>
+
       <section id="tab-home" class="tabpage">
         <div class="asset-hero">
           <div class="asset-label">총 자산</div>
@@ -123,7 +129,7 @@
 
         <div class="stock-explore-sort"><label for="stockSort">종목 정렬</label><select id="stockSort" class="market-select"><option value="name">이름 가나다순</option><option value="cap-asc">시가총액 작은 순</option><option value="cap-desc">시가총액 큰 순</option></select></div>
         <p id="browseHint" class="market-note">이름을 몰라도 전체 종목을 둘러볼 수 있어요. 종목 규모가 궁금하면 시가총액 순으로 바꿔 보세요.</p>
-        <div class="market-note">국내 종목은 금융위원회 공공데이터의 공식 일별 시세를 사용합니다. 서버가 하루 1회 새 자료를 확인하며, 화면에 기준일을 표시합니다.</div>
+        <div id="krPriceDescription" class="market-note">국내 종목은 금융위원회 공공데이터의 공식 일별 시세를 사용합니다. 서버가 하루 1회 새 자료를 확인하며, 화면에 기준일을 표시합니다.</div>
         <div id="usMarketStatus" class="market-note"></div>
         <div id="stockGrid" class="stock-list"></div>
         <div id="searchMore" class="search-more hidden"><button id="moreBtn" class="btn btn-secondary">검색 결과 더 보기</button></div>
@@ -133,7 +139,7 @@
         <div class="page-heading heading-with-action">
           <div>
             <h1>내 자산</h1>
-            <p>현재 저장된 공식 지연 기준가격으로 계산한 평가금액입니다.</p>
+            <p id="portfolioPriceDescription">현재 저장된 공식 지연 기준가격으로 계산한 평가금액입니다.</p>
           </div>
           <button id="refreshPortfolio" class="btn btn-secondary btn-small">새로고침</button>
         </div>
@@ -191,8 +197,8 @@
 
         <article class="settings-section">
           <h2>시세 출처</h2>
-          <p>금융위원회 주식시세정보 공공데이터를 사용합니다. 화면의 기준일을 확인한 뒤 거래합니다.</p>
-          <p class="muted">공공데이터는 장중 실시간 시세가 아니라 공식 일별 자료이며, 서버가 하루 1회 새 자료를 확인합니다.</p>
+          <p id="settingsPriceSource">금융위원회 주식시세정보 공공데이터를 사용합니다. 화면의 기준일을 확인한 뒤 거래합니다.</p>
+          <p id="settingsPriceDescription" class="muted">공공데이터는 장중 실시간 시세가 아니라 공식 일별 자료이며, 서버가 하루 1회 새 자료를 확인합니다.</p>
         </article>
 
         <article class="settings-section">
@@ -228,6 +234,7 @@
         </div>
       </div>
 
+      <p id="tradeMarketSession" class="market-note hidden" role="status"></p>
       <section class="daily-chart-panel" aria-labelledby="dailyChartHeading">
         <div class="daily-chart-head">
           <div>
@@ -278,6 +285,16 @@
         </div>
 
         <label class="field-label">투자 메모 <span class="optional">선택 · 80자</span><textarea id="tradeComment" maxlength="80" rows="2" placeholder="왜 사고파는지 짧게 남겨보세요."></textarea></label>
+        <fieldset id="journalFields" class="hidden journal-fields">
+          <legend>회사 알아보기 · 선택</legend>
+          <p>답변 없이도 매수할 수 있어요. 두 답변을 작성하면 AI 평가에 따라 학습 보상 500원 또는 1,000원을 받아요. 보완이 필요하거나 평가가 안 되면 보상 없이 매수돼요. 같은 회사의 보상은 하루 1회예요.</p>
+          <label class="field-label" for="journalCompany">이 회사는 어떤 회사인가요?</label>
+          <textarea id="journalCompany" maxlength="500" rows="2" placeholder="무엇을 만들거나 어떤 서비스를 제공하나요?"></textarea>
+          <label class="field-label" for="journalReason">이 회사 주식을 사는 이유는 무엇인가요?</label>
+          <textarea id="journalReason" maxlength="500" rows="2" placeholder="회사의 제품이나 서비스와 나의 생각을 연결해 보세요."></textarea>
+          <small>각 3~500자 · 이름·전화번호 등 개인정보는 쓰지 마세요. 답변은 OpenAI로 전송되어 평가됩니다. AI 평가는 틀릴 수 있으며 회사 정보의 사실 확인이나 투자 추천이 아닙니다.</small>
+        </fieldset>
+        <p id="journalFeedback" class="journal-feedback hidden" tabindex="-1" role="status" aria-live="polite"></p>
         <button id="tradeSubmit" class="btn btn-buy btn-block btn-large">매수하기</button>
       </div>
 
@@ -289,6 +306,7 @@
   </dialog>
 
   <script src="/glossary.js"></script>
+  <script src="/kr-market-session.js"></script>
   <script src="/daily-chart.js"></script>
   <script src="/app.js"></script>
 </body>

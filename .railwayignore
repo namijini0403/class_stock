@@ -1,0 +1,7 @@
+node_modules
+.git
+.env
+.env.*
+runtime
+ADMIN_PASSWORD.txt
+PUBLIC_DATA_KEY.txt

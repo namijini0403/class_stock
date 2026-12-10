@@ -8,6 +8,8 @@ const { MarketDataService, KR_ATTRIBUTION, MARKET_RETRY_MS, HISTORY_PERIODS, DEF
 const { isDomesticCode, domesticCorporateActions } = require('./lib/domestic');
 const { STOCKS:US_STOCKS, usStock, supportedTransaction, accountStateView, krwTotal, UsMarket } = require('./lib/us-market');
 const { msUntilNextKstRefresh, shouldForceInitialKstRefresh } = require('./lib/daily-refresh');
+const { KisMarket } = require('./lib/kis-market');
+const journal = require('./lib/investment-journal');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -142,6 +144,16 @@ const POPULAR_CODES = ['005930','000660','035420','035720','005380','000270','00
 const universe = new StockUniverse(path.join(DATA_DIR, 'stock-universe.json'), FALLBACK);
 const marketData = new MarketDataService({dataDir:DATA_DIR,universe,serviceKey:PUBLIC_DATA_SERVICE_KEY,recordEvents:recordUniverseEvents});
 const usMarket = new UsMarket({db});
+const kisMarket = new KisMarket();
+const KIS_OWNER_STUDENT_ID=String(process.env.KIS_OWNER_STUDENT_ID||'').trim();
+function marketDataStatus(){return {...marketData.status(),us:usMarket.status(),realtime:kisMarket.status()};}
+async function canUsePersonalQuotes(req){
+  if(!kisMarket.enabled)return true;
+  const auth=getStudentAuth(req);
+  if(!auth||!KIS_OWNER_STUDENT_ID||auth.sid!==KIS_OWNER_STUDENT_ID)return false;
+  const result=await db.query('SELECT token_epoch FROM students WHERE id=$1',[auth.sid]);
+  return Boolean(result.rows[0]&&Number(result.rows[0].token_epoch)===auth.epo);
+}
 const prices = new Map();
 const quoteInflight = new Map();
 const newsCache = new Map();
@@ -213,6 +225,8 @@ const TEACHER_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
  * 이전 토큰이 끊긴다(예전에는 12시간 만료까지 계속 사용 가능했다).
  */
 async function getTeacherActor(req) {
+  const user=req.portalUser;
+  if(user && ['principal','vice','admin'].includes(user.role))return {id:'portal_'+crypto.createHash('sha256').update(user.email).digest('hex').slice(0,24),name:user.label||'학교 관리자',role:'admin',classCode:null};
   const auth = String(req.headers.authorization || '');
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!token) return null;
@@ -271,13 +285,15 @@ async function quoteFor(code, {force=false}={}) {
   const stock=getStock(code); if(!stock) throw new Error('종목을 찾을 수 없습니다.');
   if(usStock(code))return usMarket.quote(code);
   if(stock.active===false) return {code,name:stock.name,market:stock.market,price:0,change:0,changeRate:0,updatedAt:Date.now(),source:'inactive',sourceLabel:'상장 종목 목록에서 제외됨',active:false,tradingHalt:true,status:'REMOVED'};
+  if(kisMarket.enabled){const q=await kisMarket.quote(stock,{force});prices.set(code,q);quoteFetchCount++;return q;}
   if(force || marketData.kr.size===0) await marketData.refreshKr(force);
   const q=marketData.quote(stock); if(q?.price>0){prices.set(code,q);quoteFetchCount++;} return q;
 }
 async function quoteForTrade(code) {
   if(usStock(code))return usMarket.tradeQuote(code);
   const stock=getStock(code); if(!stock) throw new Error('종목을 찾을 수 없습니다.');
-  const q=await quoteFor(code,{force:false});
+  const q=await quoteFor(code,{force:kisMarket.enabled});
+  if(q?.tradingHalt)throw new Error('현재 거래정지 종목입니다.');
   if(!q||!q.price) throw new Error('국내 공공데이터 기준가격이 아직 준비되지 않았습니다. 공공데이터 서비스키와 갱신 상태를 확인하세요.');
   return q;
 }
@@ -483,7 +499,7 @@ function summarizeState(state) {
   holdingsValue = Math.round(holdingsValue); // 금액은 항상 원화 정수
   const holdingsCount = codes.length;
   const totalAsset = cash + holdingsValue;
-  const capital = Number(state.initialCash || 0) + Number(state.teacherNetAdjustments || 0);
+  const capital = Number(state.initialCash || 0) + Number(state.teacherNetAdjustments || 0) + Number(state.journalRewardTotal || 0);
   const profitRate = capital > 0 ? (totalAsset - capital) / capital * 100 : 0;
   return { cash, holdingsCount, holdingsValue, totalAsset, profitRate, profit: totalAsset - capital, missingQuotes };
 }
@@ -533,7 +549,13 @@ async function dbPingOk() {
   return dbPingCache.ok;
 }
 
+const {createPortalGuard}=require('./portal-guard.cjs');
+const portalGuard=createPortalGuard({allowNativeAuth:true,app:'stock',origin:'https://stock.seokam.es.kr',entry:'/teacher.html',health:['/health'],publicRequest:(p)=>{
+ const name=p.toLowerCase();
+ return !name.startsWith('/teacher') && !name.startsWith('/api/teacher') && !name.startsWith('/api/admin');
+}});
 const server=http.createServer(async(req,res)=>{
+  if(!(await portalGuard(req,res)))return;
   requestCount++;
   const url=new URL(req.url,`http://${req.headers.host||'localhost'}`);
   try {
@@ -541,9 +563,9 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&url.pathname==='/api/health'){
       const dbOk=await dbPingOk();
       const hc=dbOk?await healthCounts():healthCountsCache;
-      return sendJson(res,dbOk?200:503,{ok:dbOk,db:dbOk,mode:'OFFICIAL_DELAYED_KR',requestCount,tradeCount,rejectedTradeCount,quoteFetchCount,newsFetchCount,universeCount:universe.stocks.length,retiredCount:universe.retired.size,universeSource:universe.source,marketData:{...marketData.status(),us:usMarket.status()},marketDataRefreshMs:PUBLIC_DATA_REFRESH_MS,tradeFeeRate:tradeFeeRate(),corporateActions:hc.corporateActions,students:hc.students,uptimeSec:Math.round(process.uptime())});
+      return sendJson(res,dbOk?200:503,{ok:dbOk,db:dbOk,mode:kisMarket.enabled?'KIS_KR_PERSONAL':'OFFICIAL_DELAYED_KR',requestCount,tradeCount,rejectedTradeCount,quoteFetchCount,newsFetchCount,universeCount:universe.stocks.length,retiredCount:universe.retired.size,universeSource:universe.source,marketData:marketDataStatus(),marketDataRefreshMs:PUBLIC_DATA_REFRESH_MS,tradeFeeRate:tradeFeeRate(),corporateActions:hc.corporateActions,students:hc.students,uptimeSec:Math.round(process.uptime())});
     }
-    if(req.method==='GET'&&url.pathname==='/api/config'){if(marketData.kr.size===0)marketData.refreshKr(false).catch(e=>console.warn('[국내시세] 초기 적재 실패:',e.message));return sendJson(res,200,{initialCash:INITIAL_CASH,mode:'OFFICIAL_DELAYED_KR',marketData:{...marketData.status(),us:usMarket.status()},marketDataRefreshMs:PUBLIC_DATA_REFRESH_MS,newsEnabled:true,newsAuto:true,newsProvider:NAVER_ENABLED?'네이버 우선 + 공개뉴스 자동':'공개뉴스 자동',tradeFeeRate:tradeFeeRate(),universe:{count:universe.stocks.length,retiredCount:universe.retired.size,source:universe.source,updatedAt:universe.lastUpdatedAt},popular:POPULAR_CODES.map(getStock).filter(s=>s&&s.active!==false).map(stockView)});}
+    if(req.method==='GET'&&url.pathname==='/api/config'){if(marketData.kr.size===0)marketData.refreshKr(false).catch(e=>console.warn('[국내시세] 초기 적재 실패:',e.message));return sendJson(res,200,{initialCash:INITIAL_CASH,aiJournalEnabled:journal.enabled(),mode:kisMarket.enabled?'KIS_KR_PERSONAL':'OFFICIAL_DELAYED_KR',marketData:marketDataStatus(),marketDataRefreshMs:PUBLIC_DATA_REFRESH_MS,newsEnabled:true,newsAuto:true,newsProvider:NAVER_ENABLED?'네이버 우선 + 공개뉴스 자동':'공개뉴스 자동',tradeFeeRate:tradeFeeRate(),universe:{count:universe.stocks.length,retiredCount:universe.retired.size,source:universe.source,updatedAt:universe.lastUpdatedAt},popular:POPULAR_CODES.map(getStock).filter(s=>s&&s.active!==false).map(stockView)});}
     if(req.method==='GET'&&url.pathname==='/api/stocks'){
       if(!rateLimitOk('stocks:'+clientIp(req),600,60000)) return sendJson(res,429,{error:'요청이 너무 많습니다. 잠시 후 다시 시도하세요.'});
       const limit=Math.min(100,Math.max(1,Number(url.searchParams.get('limit')||50))); const offset=Math.max(0,Number(url.searchParams.get('offset')||0));
@@ -556,10 +578,11 @@ const server=http.createServer(async(req,res)=>{
       return sendJson(res,200,{items:codes.map(getStock).filter(Boolean).map(stockView)});
     }
     if(req.method==='GET'&&url.pathname==='/api/quotes'){
+      if(!await canUsePersonalQuotes(req))return sendJson(res,403,{error:'개인 시세는 서버에 지정한 본인 계정으로만 조회할 수 있습니다. KIS_OWNER_STUDENT_ID 설정을 확인하세요.'});
       if(!rateLimitOk('quotes:'+clientIp(req),600,60000)) return sendJson(res,429,{error:'요청이 너무 많습니다. 잠시 후 다시 시도하세요.'});
       const codes=String(url.searchParams.get('codes')||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,40);
       const quotes=[]; for(const code of codes){ try{ quotes.push(await quoteFor(code)); }catch(e){ quotes.push({code,error:e.message}); } }
-      return sendJson(res,200,{quotes});
+      return sendJson(res,200,{quotes,marketData:marketDataStatus()});
     }
     if(req.method==='GET'&&url.pathname==='/api/chart'){
       const auth=getStudentAuth(req);
@@ -693,17 +716,39 @@ const server=http.createServer(async(req,res)=>{
       if(!rateLimitOk('trade:'+auth.sid,30,60000)) return sendJson(res,429,{error:'거래 요청이 너무 잦습니다. 잠시 후 다시 시도하세요.'});
       try{
         const b=await readJson(req,16384); const side=String(b.side||''); const code=String(b.code||''); const qty=Number(b.qty); const comment=safeStr(b.comment,80);
+        if(!usStock(code)&&!await canUsePersonalQuotes(req))return sendJson(res,403,{error:'개인 API 시세로 모의 매매할 수 있는 본인 계정이 아닙니다.'});
         if(!getStock(code)) throw new Error('거래할 수 없는 종목입니다.'); if(!Number.isInteger(qty)||qty<1||qty>100000) throw new Error('수량은 1주 이상의 정수로 입력하세요.'); if(!['BUY','SELL'].includes(side)) throw new Error('매수/매도 유형이 잘못되었습니다.');
         const stock=getStock(code),block=stockTradeBlockReason(stock); if(block) throw new Error(block);
-        const quote=await quoteForTrade(code); if(!quote||!quote.price) throw new Error('현재 시세를 가져오지 못했습니다.');
+        let quote=await quoteForTrade(code); if(!quote||!quote.price) throw new Error('현재 시세를 가져오지 못했습니다.');
+        const answers=side==='BUY'&&journal.enabled()?journal.readAnswers(b.journal):null;
         const result=await withStudentState(auth.sid, Number(auth.epo||0), async (state) => {
           if(usStock(code)&&quote.snapshotId!==usMarket.tradeQuote(code).snapshotId)throw new Error('미국 기준가가 갱신되었습니다. 다시 주문하세요.');
-          const r=applyTrade(state,side,code,qty,quote,comment);
+          let r=applyTrade(state,side,code,qty,quote,comment);
+          if(answers){
+            const day=journal.dayKey();
+            let assessment={grade:'daily_limit',feedback:'오늘 이 회사의 학습 보상을 이미 받았어요. 이번 답변은 기록만 남겨요.'};
+            if(!journal.hasReward(state,code,day)){
+              if(answers.company.length<3||answers.reason.length<3){
+                assessment={grade:'incomplete',feedback:'매수는 완료됐어요. 학습 보상은 회사 소개와 매수 이유를 각각 3자 이상 작성했을 때 평가해요.'};
+              }else if(!rateLimitOk('journal:'+auth.sid,5,60000)||!rateLimitOk('journal-day:'+auth.sid,30,86400000)){
+                assessment={grade:'unavailable',feedback:'AI 평가 요청 한도에 도달해 이번 매수에는 학습 보상이 지급되지 않았어요.'};
+              }else{
+                try{assessment=await journal.evaluate(stock,answers);}catch{
+                  assessment={grade:'unavailable',feedback:'AI 평가에 연결하지 못해 이번 매수에는 학습 보상이 지급되지 않았어요. 답변은 기록에 남겼어요.'};
+                }
+              }
+              // Evaluation takes time; execute with a fresh quote and recheck funds.
+              quote=await quoteForTrade(code);
+              if(!quote?.price)throw new Error('현재 시세를 가져오지 못했습니다. 매수는 처리되지 않았습니다.');
+              r=applyTrade(state,side,code,qty,quote,comment);
+            }
+            r.journal=journal.record(r.next,code,answers,assessment,day);
+          }
           return {state:r.next, extra:r};
         });
         tradeCount++;
         const r=result.extra;
-        return sendJson(res,200,{state:result.state,execution:{side,code,name:stock.name,market:stock.market,qty,price:quote.price,amount:r.gross,grossAmount:r.gross,fee:r.fee,feeRate:tradeFeeRate(),netAmount:r.netAmount,at:result.state.updatedAt,source:quote.source,sourceLabel:quote.sourceLabel||'',asOfDate:quote.asOfDate||''}});
+        return sendJson(res,200,{state:result.state,execution:{journal:r.journal,side,code,name:stock.name,market:stock.market,qty,price:quote.price,amount:r.gross,grossAmount:r.gross,fee:r.fee,feeRate:tradeFeeRate(),netAmount:r.netAmount,at:result.state.updatedAt,source:quote.source,sourceLabel:quote.sourceLabel||'',asOfDate:quote.asOfDate||''}});
       }catch(e){rejectedTradeCount++;return sendJson(res,e.status||400,{error:e.message||'거래 처리 중 오류가 발생했습니다.'});}
     }
     if(req.method==='POST'&&url.pathname==='/api/transaction/comment'){
@@ -723,8 +768,10 @@ const server=http.createServer(async(req,res)=>{
     }
 
     if(req.method==='POST'&&url.pathname==='/api/teacher/login'){
+      if(req.portalUser){const actor=await getTeacherActor(req);if(actor)return sendJson(res,200,{actor});}
       if(!rateLimitOk('tlogin:'+clientIp(req),10,60000)) return sendJson(res,429,{error:'요청이 너무 많습니다. 잠시 후 다시 시도하세요.'});
       const b=await readJson(req,16384); const id=safeStr(b.id,40), password=String(b.password||'');
+      if(!id || !password)return sendJson(res,400,{error:'교사 아이디와 비밀번호를 입력해 주세요.'});
       const ah=lockoutHash('teacher', id);
       const lock=await db.checkLockout('teacher', ah);
       if(lock.locked) return sendJson(res,423,{error:`비밀번호를 여러 번 틀려 잠시 잠겼습니다. ${lock.remainingSec}초 후 다시 시도하세요.`});
@@ -782,7 +829,7 @@ const server=http.createServer(async(req,res)=>{
         const cls=clsR.rows[0]; if(!cls) return sendJson(res,404,{error:'학급을 찾을 수 없습니다.'});
         const r=await db.query('SELECT id, nickname, state, updated_at FROM students WHERE class_code=$1 ORDER BY nickname',[classCode]);
         const effectiveActions=domesticCorporateActions(db.getEffectiveCorporateActions());
-        const students=r.rows.map(s=>({studentId:s.id,nickname:s.nickname,updatedAt:s.updated_at,...summarizeState(usMarket.applyActions(applyCorporateActions(s.state,effectiveActions).next).next)}));
+        const students=r.rows.map(s=>({studentId:s.id,nickname:s.nickname,updatedAt:s.updated_at,journals:(s.state.transactions||[]).filter(t=>t.journal).slice(0,20).map(t=>({at:t.at,name:t.name,...t.journal})),journalRewardTotal:Number(s.state.journalRewardTotal||0),...summarizeState(usMarket.applyActions(applyCorporateActions(s.state,effectiveActions).next).next)}));
         await db.audit('ROSTER_VIEW', actor, {classCode});
         return sendJson(res,200,{actor,classCode,className:cls.name,initialCash:cls.initial_cash===null?null:Number(cls.initial_cash),students});
       }
@@ -912,10 +959,10 @@ const server=http.createServer(async(req,res)=>{
         return sendJson(res,200,{ok:true});
       }
       if(req.method==='GET'&&url.pathname==='/api/admin/market-data'){
-        if(actor.role!=='admin') return sendJson(res,403,{error:'학교 관리자만 사용할 수 있습니다.'}); return sendJson(res,200,{marketData:{...marketData.status(),us:usMarket.status()},universe:{count:universe.stocks.length,source:universe.source,updatedAt:universe.lastUpdatedAt}});
+        if(actor.role!=='admin') return sendJson(res,403,{error:'학교 관리자만 사용할 수 있습니다.'}); return sendJson(res,200,{marketData:marketDataStatus(),universe:{count:universe.stocks.length,source:universe.source,updatedAt:universe.lastUpdatedAt}});
       }
       if(req.method==='POST'&&url.pathname==='/api/admin/market-data/refresh-kr'){
-        if(actor.role!=='admin') return sendJson(res,403,{error:'학교 관리자만 사용할 수 있습니다.'}); const r=await marketData.refreshKr(true); if(!r.error){prices.clear();marketData.invalidateHistoryCache();} return sendJson(res,200,{marketData:{...marketData.status(),us:usMarket.status()}});
+        if(actor.role!=='admin') return sendJson(res,403,{error:'학교 관리자만 사용할 수 있습니다.'}); const r=await marketData.refreshKr(true); if(!r.error){prices.clear();marketData.invalidateHistoryCache();} return sendJson(res,200,{marketData:marketDataStatus()});
       }
       if(req.method==='GET'&&url.pathname==='/api/admin/settings'){
         if(actor.role!=='admin') return sendJson(res,403,{error:'학교 관리자만 사용할 수 있습니다.'});

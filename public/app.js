@@ -11,6 +11,17 @@ function marketKo(market){return {US:'미국',KOSPI:'코스피',KOSDAQ:'코스�
 function txPrice(t){return t.usdMicros?`${usd(t.usdMicros/1e6)} · ${fmt(t.price)} (환율 ${fxText(t.fxMicros/1e6)}, ${esc(t.fxAsOfDate)})`:fmt(t.price)}
 let config=null,state=null,accessToken=null,refreshToken=localStorage.getItem('cs_refresh')||'',refreshPromise=null,studentInfo=null;
 let sessionGeneration=0;
+let liveQuoteBusy=false;
+function personalQuotesEnabled(){return Boolean(config?.marketData?.realtime?.enabled)}
+function renderPriceMode(){
+  const live=config?.marketData?.realtime,enabled=personalQuotesEnabled();
+  $('#marketMode').textContent=enabled?(live.configured?'KIS 개인 시세':'KIS 연결 준비 중'):'공식 지연 시세';
+  $('#krPriceMode').textContent=enabled?'한국투자증권 KRX 시세를 사용해요. 실시간 수신 여부와 조회 시각을 종목별로 확인하세요.':'국내 시세는 실시간이 아닌 공식 일별 종가예요. 서버가 하루 1회 새 자료를 확인해요.';
+  $('#krPriceDescription').textContent=enabled?`국내 현재가: KIS 개인 API · 화면은 5초마다 확인 · ${live.connected?'실시간 연결됨':'현재가 조회 / 실시간 연결 대기'}${live.error?' · '+live.error:''} · 일봉 차트와 시가총액 정렬은 공공데이터 일별 자료입니다.`:'국내 종목은 금융위원회 공공데이터의 공식 일별 시세를 사용합니다. 서버가 하루 1회 새 자료를 확인하며, 화면에 기준일을 표시합니다.';
+  $('#portfolioPriceDescription').textContent=enabled?'마지막으로 확인한 KIS 현재가로 계산합니다. 종목별 수신·조회 시각을 확인하세요.':'현재 저장된 공식 지연 기준가격으로 계산한 평가금액입니다.';
+  $('#settingsPriceSource').textContent=enabled?'국내 현재가: 한국투자증권 KIS 개인 API · KRX 기준 · 본인 계정 전용':'금융위원회 주식시세정보 공공데이터를 사용합니다. 화면의 기준일을 확인한 뒤 거래합니다.';
+  $('#settingsPriceDescription').textContent=enabled?'실제 증권계좌 주문 없이 시세만 조회합니다. 일봉 차트는 금융위원회 일별 자료를 사용합니다.':'공공데이터는 장중 실시간 시세가 아니라 공식 일별 자료이며, 서버가 하루 1회 새 자료를 확인합니다.';
+}
 function acceptStudentState(next){
   if(!next)return false;
   if(state&&(state.accountId!==next.accountId||Number(next.version||0)<Number(state.version||0)))return false;
@@ -26,7 +37,17 @@ function esc(s){return String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&l
 function changeClass(v){return v>0?'up':v<0?'down':'flat'}
 function changeText(p){if(!p||!p.price)return '기준가격 없음';const x=Number(p.changeRate||0);return `${x>0?'+':''}${x.toFixed(2)}%`}
 function dateKo(v){if(!v)return'';const m=String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[1]}.${m[2]}.${m[3]}`:String(v)}
-function sourceText(p){if(!p)return'기준가격 조회 전';const src=p.sourceLabel||(p.source==='PUBLIC_DATA_KR'?'금융위원회 공공데이터':'기준가격 없음');return `${src}${p.asOfDate?` · 기준일 ${dateKo(p.asOfDate)}`:''}${p.fxMicros?` · 환율 ${fxText(p.fxMicros/1e6)} (${dateKo(p.fxAsOfDate)}) · 원화 모의 거래`:''}${p.stale?' · 오래된 시세 / 거래 중지':''}`}
+function renderKrMarketSession(){
+  const session=KrMarketSession.status();
+  if($('#krSessionStatus').textContent!==session.message)$('#krSessionStatus').textContent=session.message;
+  $('#krSessionStatus').dataset.state=session.state;
+  $('#krSessionHours').textContent=`한국 정규장 ${session.hours}${session.scheduleLabel?` · ${session.scheduleLabel}`:''} · 시간외·대체거래소 제외`;
+  const detail=$('#tradeMarketSession'),domestic=selectedCode&&!selectedCode.startsWith('US:');
+  detail.classList.toggle('hidden',!domestic);
+  const message=domestic?`${session.message} ${personalQuotesEnabled()?'KRX 시세의 수신·조회 시각을 확인하세요. 장외에는 마지막 체결가가 표시될 수 있어요.':'표시 가격은 실시간이 아닌 공식 일별 종가예요.'} 이 앱의 모의 매매는 장 운영시간 외에도 가능해요.`:'';
+  if(detail.textContent!==message)detail.textContent=message;
+}
+function sourceText(p){if(!p)return'기준가격 조회 전';const src=p.sourceLabel||(p.source==='PUBLIC_DATA_KR'?'금융위원회 공공데이터':'기준가격 없음');return `${src}${p.asOfDate?` · 기준일 ${dateKo(p.asOfDate)}`:''}${p.source==='KIS_KR'?` · ${p.quoteTime?'체결 '+p.quoteTime+' · ':''}확인 ${new Date(p.updatedAt).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})} (한국시간)`:''}${p.fxMicros?` · 환율 ${fxText(p.fxMicros/1e6)} (${dateKo(p.fxAsOfDate)}) · 원화 모의 거래`:''}${p.stale?' · 시세 확인 실패 / 거래 중지':''}`}
 
 async function api(url,opt={},_retried=false){
   const generation=sessionGeneration;
@@ -68,7 +89,7 @@ function tryRefresh(){
 function holdingPrice(code,h){if(['DELISTED','REMOVED'].includes(h?.status))return Number(h.valuationPrice||0);const p=priceMap.get(code);return p&&Number.isFinite(Number(p.price))?Number(p.price):Number(h.avgPrice||0)}
 function holdingValue(code,h){const p=priceMap.get(code);return p?.usdMicros?quoteTotal(p,Number(h.qty||0)):holdingPrice(code,h)*Number(h.qty||0)}
 function calcPortfolio(){if(!state)return{value:0,unrealized:0,total:0};let value=0,unrealized=0;for(const [code,h] of Object.entries(state.holdings||{})){const now=holdingPrice(code,h);const hv=holdingValue(code,h);value+=hv;unrealized+=hv-Number(h.avgPrice||0)*Number(h.qty||0)}return{value,unrealized,total:Number(state.cash||0)+value}}
-function renderStats(){if(!state)return;const s=state,c=calcPortfolio(),capital=Number(s.initialCash||0)+Number(s.teacherNetAdjustments||0),rate=capital>0?(c.total-capital)/capital*100:0;$('#profileName').textContent=studentInfo?.nickname||s.name||'-';$('#profileClass').textContent=studentInfo?.className||studentInfo?.classCode||'-';$('#cash').textContent=fmt(s.cash);$('#totalAsset').textContent=fmt(c.total);$('#totalRate').textContent=`${rate>=0?'+':''}${rate.toFixed(2)}%`;$('#totalRate').className=`asset-rate ${changeClass(rate)}`;$('#unrealized').textContent=`${c.unrealized>=0?'+':''}${fmt(c.unrealized)}`;$('#unrealized').className=changeClass(c.unrealized);$('#realized').textContent=`실현 ${Number(s.realizedPnl||0)>=0?'+':''}${fmt(s.realizedPnl)} · 수수료 ${fmt(s.totalFees||0)}`;const tn=Number(s.teacherNetAdjustments||0);$('#teacherNet').textContent=`교사 지급·차감 ${tn>=0?'+':''}${fmt(tn)}`;const info=$('#accountInfo');if(info)info.innerHTML=`학급 <b>${esc(studentInfo?.className||studentInfo?.classCode||'-')}</b> (${esc(studentInfo?.classCode||'-')})<br>닉네임 <b>${esc(studentInfo?.nickname||'-')}</b>`}
+function renderStats(){if(!state)return;const s=state,c=calcPortfolio(),capital=Number(s.initialCash||0)+Number(s.teacherNetAdjustments||0)+Number(s.journalRewardTotal||0),rate=capital>0?(c.total-capital)/capital*100:0;$('#profileName').textContent=studentInfo?.nickname||s.name||'-';$('#profileClass').textContent=studentInfo?.className||studentInfo?.classCode||'-';$('#cash').textContent=fmt(s.cash);$('#totalAsset').textContent=fmt(c.total);$('#totalRate').textContent=`${rate>=0?'+':''}${rate.toFixed(2)}%`;$('#totalRate').className=`asset-rate ${changeClass(rate)}`;$('#unrealized').textContent=`${c.unrealized>=0?'+':''}${fmt(c.unrealized)}`;$('#unrealized').className=changeClass(c.unrealized);$('#realized').textContent=`실현 ${Number(s.realizedPnl||0)>=0?'+':''}${fmt(s.realizedPnl)} · 수수료 ${fmt(s.totalFees||0)}`;const tn=Number(s.teacherNetAdjustments||0);$('#teacherNet').textContent=`교사 지급·차감 ${tn>=0?'+':''}${fmt(tn)} · 학습 보상 ${fmt(s.journalRewardTotal||0)}`;const info=$('#accountInfo');if(info)info.innerHTML=`학급 <b>${esc(studentInfo?.className||studentInfo?.classCode||'-')}</b> (${esc(studentInfo?.classCode||'-')})<br>닉네임 <b>${esc(studentInfo?.nickname||'-')}</b>`}
 function stockCard(s){
   stockCache.set(s.code,s);const p=priceMap.get(s.code),blocked=Boolean(s.tradeBlockedReason)||s.active===false||s.tradingHalt||s.liquidation,status=s.active===false?'상장목록 제외':s.tradingHalt?'거래정지':s.liquidation?'정리매매':s.tradeBlockedReason?'거래 제한':'';
   const primary=p?.price?pricePrimary(p):blocked?'거래 불가':'클릭해 시세 확인';
@@ -88,7 +109,33 @@ async function searchStocks(reset=true){
   refreshQuotes(d.items.map(x=>x.code));
 }
 
-async function refreshQuotes(codes){codes=[...new Set(codes.filter(Boolean))].slice(0,40);if(!codes.length)return;try{const d=await api(`/api/quotes?codes=${encodeURIComponent(codes.join(','))}`);for(const p of d.quotes||[])if(p&&!p.error)priceMap.set(p.code,p);renderStats();renderHome();renderMarket();renderPortfolio()}catch(e){console.warn(e.message)}}
+async function refreshQuotes(codes){
+  codes=[...new Set(codes.filter(Boolean))].slice(0,40);if(!codes.length||(personalQuotesEnabled()&&!accessToken))return;
+  const generation=sessionGeneration;
+  try{
+    const d=await api(`/api/quotes?codes=${encodeURIComponent(codes.join(','))}`);
+    if(d.marketData){config.marketData=d.marketData;renderPriceMode()}
+    for(const p of d.quotes||[]){if(!p)continue;if(!p.error)priceMap.set(p.code,p);else if(personalQuotesEnabled())priceMap.set(p.code,{...priceMap.get(p.code),code:p.code,stale:true,error:p.error})}
+    renderStats();renderHome();renderMarket();renderPortfolio();renderLiveTradePrice();
+  }catch(e){
+    if(generation!==sessionGeneration)return;
+    if(personalQuotesEnabled()){for(const code of codes)priceMap.set(code,{...priceMap.get(code),code,stale:true,error:e.message});renderLiveTradePrice();renderMarket();}
+    console.warn(e.message);
+  }
+}
+function renderLiveTradePrice(){
+  if(!personalQuotesEnabled()||!selectedCode||selectedCode.startsWith('US:')||!$('#tradeDialog').open)return;
+  const p=priceMap.get(selectedCode);if(!p)return;
+  const reason=blockReason(stockCache.get(selectedCode),state?.holdings?.[selectedCode])||(p.tradingHalt?'현재 거래정지 종목입니다.':'')||(p.stale||p.error?p.error||'새 시세를 확인하지 못했습니다.':'');
+  $('#tradePrice').textContent=p.price?pricePrimary(p):'현재가 확인 중';$('#tradeSource').textContent=sourceText(p);
+  $('#tradeChange').textContent=changeText(p);$('#tradeChange').className=changeClass(p.changeRate);
+  $('#tradeStatus').textContent=reason;$('#tradeStatus').classList.toggle('hidden',!reason);
+  $('#tradeSubmit').disabled=Boolean(reason)||!(p.price>0);updateEstimate();
+}
+async function refreshLiveQuotes(){
+  if(liveQuoteBusy||!state||document.hidden)return;liveQuoteBusy=true;
+  try{await refreshQuotes([selectedCode,...Object.keys(state.holdings||{}),...displayedStocks.map(s=>s.code),...(config.popular||[]).map(s=>s.code)])}finally{liveQuoteBusy=false}
+}
 async function ensureStockInfo(codes){const missing=[...new Set(codes)].filter(c=>!stockCache.has(c));if(!missing.length)return;try{const d=await api(`/api/stocks/by-codes?codes=${encodeURIComponent(missing.join(','))}`);for(const x of d.items||[])stockCache.set(x.code,x)}catch{}}
 function renderHome(){
   if(!state)return;
@@ -97,8 +144,9 @@ function renderHome(){
   const mEl=$('#homeMarketList'),popular=(config?.popular||[]).slice(0,7);if(mEl){mEl.innerHTML=popular.map(st=>{const p=priceMap.get(st.code);return`<button type="button" class="compact-row home-stock" data-code="${esc(st.code)}"><div class="compact-main"><strong>${esc(st.name)}</strong><small>${esc(marketKo(st.market))} · ${esc(codeLabel(st))}</small></div><div class="compact-side"><strong>${p?.price?pricePrimary(p):'시세 확인'}</strong><small class="${changeClass(p?.changeRate||0)}">${p?.price?changeText(p):'종목 상세'}</small></div></button>`}).join('');mEl.querySelectorAll('.home-stock').forEach(x=>x.onclick=()=>openTrade(x.dataset.code));}
 }
 async function renderPortfolio(){if(!state)return;const entries=Object.entries(state.holdings||{});if(!entries.length){$('#portfolioList').innerHTML='<div class="card empty-card">아직 보유한 주식이 없습니다.</div>';return}await ensureStockInfo(entries.map(x=>x[0]));$('#portfolioList').innerHTML=entries.map(([code,h])=>{const p=priceMap.get(code),s=stockCache.get(code),now=holdingPrice(code,h),pnl=holdingValue(code,h)-Number(h.avgPrice||0)*Number(h.qty||0),rate=h.avgPrice?(now-h.avgPrice)/h.avgPrice*100:0,status=h.status&&h.status!=='ACTIVE'?h.status:(!s||s.active===false?'REMOVED':s.tradingHalt?'HALTED':s.liquidation?'LIQUIDATION':'ACTIVE'),statusKo={HALTED:'거래정지',DELISTED:'상장폐지',REMOVED:'국내 거래대상 제외',LIQUIDATION:'정리매매'}[status]||'',blocked=status!=='ACTIVE';const cur=blocked?(h.valuationPrice?fmt(h.valuationPrice):'거래 불가'):p?.price?pricePrimary(p,now):'갱신 필요';return`<div class="portfolio-item ${blocked?'portfolio-blocked':''}"><div><strong>${esc(h.name||s?.name||code)}</strong>${statusKo?` <span class="status-badge">${statusKo}</span>`:''}<span class="label">${esc(codeLabel(s||code))} · ${esc(marketKo(s?.market))}</span></div><div><span class="label">보유</span><strong>${fmtNum(h.qty)}주</strong></div><div><span class="label">평균매수가</span><strong>${fmt(h.avgPrice)}</strong></div><div><span class="label">현재가</span><strong>${cur}</strong></div><div><span class="label">평가손익</span><strong class="${changeClass(pnl)}">${pnl>=0?'+':''}${fmt(pnl)} (${rate>=0?'+':''}${rate.toFixed(2)}%)</strong></div><button class="secondary p-trade" data-code="${esc(code)}" ${blocked?'disabled':''}>${blocked?'거래 불가':'거래'}</button></div>`}).join('');document.querySelectorAll('.p-trade:not([disabled])').forEach(b=>b.onclick=()=>openTrade(b.dataset.code))}
-function renderHistory(){if(!state)return;const tx=state.transactions||[];$('#historyBody').innerHTML=tx.length?tx.map(t=>{if(t.type==='TEACHER'){const a=Number(t.signedAmount||0);return`<tr><td>${new Date(t.at).toLocaleString('ko-KR')}</td><td><b>교사 지급·차감</b><br><small>${esc(t.teacherName||'교사')}</small></td><td class="${a>=0?'up':'down'}"><b>${a>=0?'지급':'차감'}</b></td><td>-</td><td>-</td><td class="${a>=0?'up':'down'}"><b>${a>=0?'+':''}${fmt(a)}</b></td><td><span class="history-note">${esc(t.reason||'-')}</span></td></tr>`}if(t.type==='CORPORATE'){const a=Number(t.signedAmount||0);return`<tr><td>${new Date(t.at).toLocaleString('ko-KR')}</td><td><b>${esc(t.name||t.code)}</b><br><small>${esc(t.code||'')}${t.newCode&&t.newCode!==t.code?` → ${esc(t.newCode)}`:''}</small></td><td><b>기업행동</b><br><small>${esc(t.side||'')}</small></td><td>${t.qty?`${fmtNum(t.qty)}주`:'-'}</td><td>-</td><td>${a?`${a>=0?'+':''}${fmt(a)}`:'-'}</td><td><span class="history-note">${esc(t.reason||t.detail||'-')}</span></td></tr>`}const memo=t.comment?esc(t.comment):'<span class="muted">메모 없음</span>',fee=Number(t.fee||0);return`<tr><td>${new Date(t.at).toLocaleString('ko-KR')}</td><td><b>${esc(t.name||t.code)}</b><br><small>${esc(t.code||'')}</small></td><td class="${t.side==='BUY'?'up':'down'}"><b>${t.side==='BUY'?'매수':'매도'}</b></td><td>${fmtNum(t.qty)}주</td><td>${txPrice(t)}${t.quoteAsOfDate?`<br><small>기준일 ${esc(dateKo(t.quoteAsOfDate))}</small>`:''}</td><td>${fmt(t.amount)}${fee?`<br><small>수수료 ${fmt(fee)}</small>`:''}</td><td><span class="history-note">${memo}</span><br><button class="mini-note edit-comment" data-id="${esc(t.id)}">메모 ${t.comment?'수정':'남기기'}</button></td></tr>`}).join(''):'<tr><td colspan="7" class="table-empty-cell">기록이 없습니다.</td></tr>';document.querySelectorAll('.edit-comment').forEach(b=>b.onclick=()=>editTradeComment(b.dataset.id))}
-function renderHistoryCards(){if(!state||!$('#historyCards'))return;const tx=state.transactions||[];$('#historyCards').innerHTML=tx.length?tx.map(t=>{if(t.type==='TEACHER'){const a=Number(t.signedAmount||0);return`<article class="history-card"><div class="history-card-top"><div><div class="history-card-title">교사 지급·차감</div><div class="history-card-meta">${new Date(t.at).toLocaleString('ko-KR')} · ${esc(t.teacherName||'교사')}</div></div><div class="history-card-amount ${a>=0?'up':'down'}">${a>=0?'+':''}${fmt(a)}</div></div><div class="history-card-note">${esc(t.reason||'-')}</div></article>`}if(t.type==='CORPORATE'){const a=Number(t.signedAmount||0);return`<article class="history-card"><div class="history-card-top"><div><div class="history-card-title">${esc(t.name||t.code)} · 기업행동</div><div class="history-card-meta">${new Date(t.at).toLocaleString('ko-KR')} · ${esc(t.side||'')}</div></div><div class="history-card-amount">${a?`${a>=0?'+':''}${fmt(a)}`:'-'}</div></div><div class="history-card-note">${esc(t.reason||t.detail||'-')}</div></article>`}const amount=Number(t.amount||0),memo=t.comment?esc(t.comment):'메모 없음';return`<article class="history-card"><div class="history-card-top"><div><div class="history-card-title">${esc(t.name||t.code)} · ${t.side==='BUY'?'매수':'매도'}</div><div class="history-card-meta">${new Date(t.at).toLocaleString('ko-KR')} · ${fmtNum(t.qty)}주 × ${txPrice(t)}</div></div><div class="history-card-amount ${t.side==='BUY'?'up':'down'}">${fmt(amount)}</div></div><div class="history-card-note">${memo}${Number(t.fee||0)?` · 수수료 ${fmt(t.fee)}`:''}<br><button class="mini-note edit-comment-mobile" data-id="${esc(t.id)}">메모 ${t.comment?'수정':'남기기'}</button></div></article>`}).join(''):'<div class="compact-empty">기록이 없습니다.</div>';document.querySelectorAll('.edit-comment-mobile').forEach(b=>b.onclick=()=>editTradeComment(b.dataset.id))}
+function journalMarkup(t){const j=t.journal;if(!j)return '';return '<div class="journal-record"><b>학습 보상 +'+fmt(j.reward)+'</b><br>회사: '+esc(j.company)+'<br>매수 이유: '+esc(j.reason)+'<br><small>'+esc(j.feedback)+'</small></div>'}
+function renderHistory(){if(!state)return;const tx=state.transactions||[];$('#historyBody').innerHTML=tx.length?tx.map(t=>{if(t.type==='TEACHER'){const a=Number(t.signedAmount||0);return`<tr><td>${new Date(t.at).toLocaleString('ko-KR')}</td><td><b>교사 지급·차감</b><br><small>${esc(t.teacherName||'교사')}</small></td><td class="${a>=0?'up':'down'}"><b>${a>=0?'지급':'차감'}</b></td><td>-</td><td>-</td><td class="${a>=0?'up':'down'}"><b>${a>=0?'+':''}${fmt(a)}</b></td><td><span class="history-note">${esc(t.reason||'-')}</span></td></tr>`}if(t.type==='CORPORATE'){const a=Number(t.signedAmount||0);return`<tr><td>${new Date(t.at).toLocaleString('ko-KR')}</td><td><b>${esc(t.name||t.code)}</b><br><small>${esc(t.code||'')}${t.newCode&&t.newCode!==t.code?` → ${esc(t.newCode)}`:''}</small></td><td><b>기업행동</b><br><small>${esc(t.side||'')}</small></td><td>${t.qty?`${fmtNum(t.qty)}주`:'-'}</td><td>-</td><td>${a?`${a>=0?'+':''}${fmt(a)}`:'-'}</td><td><span class="history-note">${esc(t.reason||t.detail||'-')}</span></td></tr>`}const memo=t.comment?esc(t.comment):'<span class="muted">메모 없음</span>',fee=Number(t.fee||0);return`<tr><td>${new Date(t.at).toLocaleString('ko-KR')}</td><td><b>${esc(t.name||t.code)}</b><br><small>${esc(t.code||'')}</small></td><td class="${t.side==='BUY'?'up':'down'}"><b>${t.side==='BUY'?'매수':'매도'}</b></td><td>${fmtNum(t.qty)}주</td><td>${txPrice(t)}${t.quoteAsOfDate?`<br><small>기준일 ${esc(dateKo(t.quoteAsOfDate))}</small>`:''}</td><td>${fmt(t.amount)}${fee?`<br><small>수수료 ${fmt(fee)}</small>`:''}</td><td><span class="history-note">${memo}</span>${journalMarkup(t)}<br><button class="mini-note edit-comment" data-id="${esc(t.id)}">메모 ${t.comment?'수정':'남기기'}</button></td></tr>`}).join(''):'<tr><td colspan="7" class="table-empty-cell">기록이 없습니다.</td></tr>';document.querySelectorAll('.edit-comment').forEach(b=>b.onclick=()=>editTradeComment(b.dataset.id))}
+function renderHistoryCards(){if(!state||!$('#historyCards'))return;const tx=state.transactions||[];$('#historyCards').innerHTML=tx.length?tx.map(t=>{if(t.type==='TEACHER'){const a=Number(t.signedAmount||0);return`<article class="history-card"><div class="history-card-top"><div><div class="history-card-title">교사 지급·차감</div><div class="history-card-meta">${new Date(t.at).toLocaleString('ko-KR')} · ${esc(t.teacherName||'교사')}</div></div><div class="history-card-amount ${a>=0?'up':'down'}">${a>=0?'+':''}${fmt(a)}</div></div><div class="history-card-note">${esc(t.reason||'-')}</div></article>`}if(t.type==='CORPORATE'){const a=Number(t.signedAmount||0);return`<article class="history-card"><div class="history-card-top"><div><div class="history-card-title">${esc(t.name||t.code)} · 기업행동</div><div class="history-card-meta">${new Date(t.at).toLocaleString('ko-KR')} · ${esc(t.side||'')}</div></div><div class="history-card-amount">${a?`${a>=0?'+':''}${fmt(a)}`:'-'}</div></div><div class="history-card-note">${esc(t.reason||t.detail||'-')}</div></article>`}const amount=Number(t.amount||0),memo=t.comment?esc(t.comment):'메모 없음';return`<article class="history-card"><div class="history-card-top"><div><div class="history-card-title">${esc(t.name||t.code)} · ${t.side==='BUY'?'매수':'매도'}</div><div class="history-card-meta">${new Date(t.at).toLocaleString('ko-KR')} · ${fmtNum(t.qty)}주 × ${txPrice(t)}</div></div><div class="history-card-amount ${t.side==='BUY'?'up':'down'}">${fmt(amount)}</div></div><div class="history-card-note">${memo}${journalMarkup(t)}${Number(t.fee||0)?` · 수수료 ${fmt(t.fee)}`:''}<br><button class="mini-note edit-comment-mobile" data-id="${esc(t.id)}">메모 ${t.comment?'수정':'남기기'}</button></div></article>`}).join(''):'<div class="compact-empty">기록이 없습니다.</div>';document.querySelectorAll('.edit-comment-mobile').forEach(b=>b.onclick=()=>editTradeComment(b.dataset.id))}
 async function editTradeComment(id){if(!state)return;const tx=(state.transactions||[]).find(t=>t.id===id&&t.type==='TRADE');if(!tx)return toast('거래 기록을 찾을 수 없습니다.');const value=prompt('이 거래에 남길 짧은 메모를 입력하세요. (최대 80자)\n빈칸으로 저장하면 메모가 삭제됩니다.',tx.comment||'');if(value===null)return;try{const d=await api('/api/transaction/comment',{method:'POST',body:JSON.stringify({transactionId:id,comment:value.slice(0,80)})});acceptStudentState(d.state);renderHistory();renderHistoryCards();toast('거래 메모를 저장했습니다.')}catch(e){toast(e.message)}}
 function renderAll(){renderStats();renderHome();renderMarket();renderPortfolio();renderHistory();renderHistoryCards()}
 
@@ -120,8 +168,8 @@ function prefillLogin(){
   $('#app').classList.add('hidden');
   $('#welcome').classList.remove('hidden');
 }
-function showApp(){$('#welcome').classList.add('hidden');$('#app').classList.remove('hidden');renderAll();refreshHeldQuotes();clearInterval(quoteTimer);quoteTimer=setInterval(refreshHeldQuotes,300000);startPolling()}
-function logout(){sessionGeneration++;refreshPromise=null;const dialog=$('#tradeDialog');if(dialog?.open)dialog.close();tradeDialogGeneration++;dailyChartFetchId++;accessToken=null;refreshToken='';localStorage.removeItem('cs_refresh');state=null;studentInfo=null;selectedCode=null;clearInterval(pollTimer);clearInterval(quoteTimer);prefillLogin()}
+function showApp(){$('#welcome').classList.add('hidden');$('#app').classList.remove('hidden');renderAll();const refresh=personalQuotesEnabled()?refreshLiveQuotes:refreshHeldQuotes;refresh();clearInterval(quoteTimer);quoteTimer=setInterval(refresh,personalQuotesEnabled()?5000:300000);startPolling()}
+function logout(){sessionGeneration++;refreshPromise=null;const dialog=$('#tradeDialog');if(dialog?.open)dialog.close();tradeDialogGeneration++;dailyChartFetchId++;accessToken=null;refreshToken='';localStorage.removeItem('cs_refresh');state=null;studentInfo=null;selectedCode=null;priceMap.clear();clearInterval(pollTimer);clearInterval(quoteTimer);prefillLogin()}
 function startPolling(){clearInterval(pollTimer);pollTimer=setInterval(()=>{if(state)refreshMe().catch(e=>console.warn(e.message))},20000)}
 async function refreshMe(){const d=await api('/api/me');if(!acceptStudentState(d.state))return;studentInfo={...studentInfo,classCode:d.classCode,nickname:d.nickname};if(d.appliedActions?.some(a=>a.affected))toast('기업행동이 반영되었습니다.');renderAll()}
 async function refreshHeldQuotes(){if(!state)return;const codes=Object.keys(state.holdings||{});if(!$('#search').value.trim())codes.push(...(config.popular||[]).map(x=>x.code));await refreshQuotes(codes)}
@@ -148,7 +196,7 @@ async function join(){
   finally{btn.disabled=false;btn.textContent='시작하기'}
 }
 
-async function fetchQuoteUntilReady(code){const d=await api(`/api/quotes?codes=${encodeURIComponent(code)}`);const p=d.quotes?.[0];if(p&&!p.error)priceMap.set(code,p);return p||priceMap.get(code)}
+async function fetchQuoteUntilReady(code){const d=await api(`/api/quotes?codes=${encodeURIComponent(code)}`);const p=d.quotes?.[0];if(p?.error)throw new Error(p.error);if(p)priceMap.set(code,p);return p||priceMap.get(code)}
 
 const SVG_NS='http://www.w3.org/2000/svg';
 function svgNode(name,attributes={},textValue=''){
@@ -282,12 +330,13 @@ function blockReason(s,h){if(s?.tradeBlockedReason)return s.tradeBlockedReason;i
 async function openTrade(code){
   if(!state)return;
   const dialogGeneration=++tradeDialogGeneration;selectedCode=code;tradeSide='BUY';
+  renderKrMarketSession();
   let s=stockCache.get(code);
   if(!s){await ensureStockInfo([code]);if(tradeDialogGeneration!==dialogGeneration||selectedCode!==code)return;s=stockCache.get(code)||{code,name:code,market:'',active:false}}
   const h=state.holdings?.[code];
   $('#chartSchedule').textContent=s.market==='US'?'미국 달러 일봉 · 전일 종가 · 하루 1회':'공공데이터 일봉 · 하루 1회 · 다음 영업일 오후 반영';
   $('.daily-chart-delay').textContent=s.market==='US'?'달러 기준 조정 전 일봉입니다. 주식 분할 시 가격이 끊겨 보일 수 있으며 투자수익률 차트가 아닙니다. 최근 최대 100거래일 자료를 표시합니다. 원화 거래에는 별도의 일별 환율을 적용합니다.':'실시간·시간봉 차트가 아닙니다. 공공데이터의 원시 일별 가격이며 수정주가·투자수익률이 아닙니다. 휴장일에는 봉이 없고, 긴 기간은 화면 폭에 맞춰 여러 거래일을 한 구간으로 묶어 표시합니다. 거래일 자료는 다음 영업일 오후에 반영될 수 있습니다.';
-  $('#tradeCode').textContent=codeLabel(s);$('#tradeName').textContent=s.name;$('#tradeMarket').textContent=marketKo(s.market);$('#tradePrice').textContent='기준가격 확인 중...';$('#tradeChange').textContent='';if($('#tradeSource'))$('#tradeSource').textContent='';$('#tradeCash').textContent=fmt(state.cash);$('#tradeOwned').textContent=`${h?.qty||0}주`;$('#tradeQty').value=1;$('#tradeComment').value='';
+  $('#tradeCode').textContent=codeLabel(s);$('#tradeName').textContent=s.name;$('#tradeMarket').textContent=marketKo(s.market);$('#tradePrice').textContent='기준가격 확인 중...';$('#tradeChange').textContent='';if($('#tradeSource'))$('#tradeSource').textContent='';$('#tradeCash').textContent=fmt(state.cash);$('#tradeOwned').textContent=`${h?.qty||0}주`;$('#tradeQty').value=1;$('#tradeComment').value='';$('#journalCompany').value='';$('#journalReason').value='';$('#journalFeedback').classList.add('hidden');
   let reason=blockReason(s,h);$('#tradeStatus').textContent=reason;$('#tradeStatus').classList.toggle('hidden',!reason);setTradeSide('BUY');$('#tradeSubmit').disabled=true;
   if(!$('#tradeDialog').open)$('#tradeDialog').showModal();
   loadDailyChart(code,dialogGeneration);loadNews(code,dialogGeneration);
@@ -297,22 +346,33 @@ async function openTrade(code){
     if($('#tradeSource'))$('#tradeSource').textContent=sourceText(p);
     if(!p?.price&&!reason){reason='공공데이터 기준가격이 아직 준비되지 않아 매매할 수 없습니다.';$('#tradeStatus').textContent=reason;$('#tradeStatus').classList.remove('hidden');$('#tradeSubmit').disabled=true;}
     $('#tradePrice').textContent=p?.price?pricePrimary(p):'기준가격 없음';$('#tradeChange').textContent=reason||changeText(p);$('#tradeChange').className=reason?'down':changeClass(p?.changeRate||0);$('#tradeSubmit').disabled=Boolean(reason)||!(Number(p?.price)>0);updateEstimate();renderMarket();
+    renderLiveTradePrice();
   }catch(e){if(tradeDialogGeneration!==dialogGeneration||selectedCode!==code||!$('#tradeDialog').open)return;$('#tradePrice').textContent='기준가격 없음';$('#tradeSubmit').disabled=true;if(!reason)toast(e.message)}
 }
-function setTradeSide(side){tradeSide=side;$('#buyTab').classList.toggle('active',side==='BUY');$('#sellTab').classList.toggle('active',side==='SELL');const b=$('#tradeSubmit');b.textContent=side==='BUY'?'매수하기':'매도하기';b.classList.toggle('btn-buy',side==='BUY');b.classList.toggle('btn-sell',side==='SELL');updateEstimate()}
+function setTradeSide(side){tradeSide=side;$('#journalFields').classList.toggle('hidden',side!=='BUY'||!config?.aiJournalEnabled);$('#buyTab').classList.toggle('active',side==='BUY');$('#sellTab').classList.toggle('active',side==='SELL');const b=$('#tradeSubmit');b.textContent=side==='BUY'?'매수하기':'매도하기';b.classList.toggle('btn-buy',side==='BUY');b.classList.toggle('btn-sell',side==='SELL');updateEstimate()}
 function feeFor(amount){return Math.ceil(Number(amount||0)*Number(config?.tradeFeeRate||0))}
 function updateEstimate(){const qp=priceMap.get(selectedCode),p=qp?.price||0,q=Math.max(0,Number($('#tradeQty').value||0));if(!p){$('#estimate').textContent='체결 시 계산';$('#feeEstimate').textContent='';return}const gross=quoteTotal(qp,q),fee=feeFor(gross),net=tradeSide==='BUY'?gross+fee:Math.max(0,gross-fee);$('#estimate').textContent=fmt(net);$('#feeEstimate').textContent=`주식 ${fmt(gross)} · 수수료 ${fmt(fee)} · ${tradeSide==='BUY'?'총 필요금액':'실제 수령액'} ${fmt(net)}`}
+function showTradeFeedback(message){
+  const feedback=$('#journalFeedback');
+  feedback.textContent=message;
+  feedback.classList.remove('hidden');
+  feedback.focus({preventScroll:true});
+  feedback.scrollIntoView({block:'nearest'});
+}
 async function submitTrade(){
   if(!state||!selectedCode)return;
-  const qty=Number($('#tradeQty').value);if(!Number.isInteger(qty)||qty<1)return toast('수량을 확인하세요.');
+  const qty=Number($('#tradeQty').value);if(!Number.isInteger(qty)||qty<1)return showTradeFeedback('수량은 1주 이상의 정수로 입력해 주세요.');
   const code=selectedCode,side=tradeSide,dialogGeneration=tradeDialogGeneration,comment=$('#tradeComment').value.trim(),b=$('#tradeSubmit');
-  b.disabled=true;b.textContent='기준가격 확인 중...';
+  let journal=side==='BUY'&&config?.aiJournalEnabled?{company:$('#journalCompany').value.trim(),reason:$('#journalReason').value.trim()}:undefined;
+  if(journal&&!journal.company&&!journal.reason)journal=undefined;
+  $('#journalFeedback').classList.add('hidden');
+  b.disabled=true;b.textContent=journal?'답변 평가와 매수 처리 중...':'기준가격 확인 중...';
   try{
-    const d=await api('/api/trade',{method:'POST',body:JSON.stringify({side,code,qty,comment})});
+    const d=await api('/api/trade',{method:'POST',body:JSON.stringify({side,code,qty,comment,journal})});
     acceptStudentState(d.state);priceMap.set(code,{...(priceMap.get(code)||{}),code,price:d.execution.price,updatedAt:Date.now(),source:d.execution.source});renderAll();
     if(selectedCode===code&&tradeDialogGeneration===dialogGeneration&&$('#tradeDialog').open)$('#tradeDialog').close();
-    toast(`${d.execution.name} ${qty}주 ${side==='BUY'?'매수':'매도'} 완료 · 수수료 ${fmt(d.execution.fee)}`);
-  }catch(e){toast(e.message)}
+    toast(`${d.execution.name} ${qty}주 ${side==='BUY'?'매수':'매도'} 완료 · 수수료 ${fmt(d.execution.fee)}${d.execution.journal?` · 학습 보상 +${fmt(d.execution.journal.reward)}`:''}`);
+  }catch(e){if(selectedCode===code&&tradeDialogGeneration===dialogGeneration&&$('#tradeDialog').open)showTradeFeedback(e.message);else toast(e.message);}
   finally{if(selectedCode===code&&tradeDialogGeneration===dialogGeneration&&$('#tradeDialog').open){b.disabled=false;b.textContent=tradeSide==='BUY'?'매수하기':'매도하기'}}
 }
 
@@ -320,7 +380,8 @@ async function init(){
   const generation=sessionGeneration;
   config=await api('/api/config');
   for(const s of config.popular||[])stockCache.set(s.code,s);
-  $('#marketMode').textContent='공식 지연 시세';
+  renderPriceMode();
+  renderKrMarketSession();
   displayedStocks=config.popular||[];
   searchTotal=displayedStocks.length;
   const refreshMs=Number(config?.marketData?.kr?.refreshMs||config?.marketDataRefreshMs||86_400_000),refreshMinutes=Math.round(refreshMs/60_000),refreshLabel=refreshMs===86_400_000?'하루 1회':`${refreshMinutes}분마다`;
@@ -366,4 +427,6 @@ $('#installAppBtn').onclick=async()=>{if(!installPrompt)return toast('브라우�
 window.addEventListener('appinstalled',()=>{installPrompt=null;$('#installAppBtn')?.classList.add('hidden');toast('앱으로 설치되었습니다.')});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(e=>console.warn('service worker',e.message)));
 
+setInterval(renderKrMarketSession,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderKrMarketSession()});
 init().catch(e=>{console.error(e);toast('서버 연결에 실패했습니다.');$('#marketMode').textContent='서버 연결 실패'});

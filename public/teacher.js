@@ -6,7 +6,7 @@ function esc(s){return String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&l
 function clearTeacherSession(){sessionStorage.removeItem('teacherToken');sessionStorage.removeItem('teacherActor');token=''}
 function saveTeacherActor(a){try{sessionStorage.setItem('teacherActor',JSON.stringify(a))}catch{}}
 function loadTeacherActor(){try{const raw=sessionStorage.getItem('teacherActor');if(!raw)return null;const a=JSON.parse(raw);return a&&typeof a==='object'&&a.role?a:null}catch{return null}}
-async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`} : {}),...(opt.headers||{})}});const d=await r.json().catch(()=>({}));if(r.status===401&&url!=='/api/teacher/login'){clearTeacherSession();actor=null;showApp();const e=new Error('교사 로그인이 만료되었습니다. 다시 로그인하세요.');e.status=401;throw e}if(!r.ok){const e=new Error(d.error||`HTTP ${r.status}`);e.status=r.status;throw e}return d}
+async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`} : {}),...(opt.headers||{})}});const d=await r.json().catch(()=>({}));if(r.status===401){clearTeacherSession();actor=null;document.body.replaceChildren();location.replace('/__portal/start');const e=new Error('교사 로그인이 만료되었습니다. 다시 로그인하세요.');e.status=401;throw e}if(!r.ok){const e=new Error(d.error||`HTTP ${r.status}`);e.status=r.status;throw e}return d}
 function scopeQuery(){if(actor?.role!=='admin')return'';const c=$('#scopeClassCode').value.trim();return c?`?classCode=${encodeURIComponent(c)}`:''}
 function selectedIds(){return [...document.querySelectorAll('.student-select:checked')].map(x=>x.value)}
 function updateSelection(){$('#selectionInfo').textContent=`${selectedIds().length}명 선택`}
@@ -20,7 +20,7 @@ function renderRoster(){
     const updated=s.updatedAt?new Date(s.updatedAt).toLocaleString('ko-KR'):'-';
     return `<tr>
       <td><input class="student-select" type="checkbox" value="${esc(s.studentId)}"/></td>
-      <td><b>${esc(s.nickname)}</b></td>
+      <td><b>${esc(s.nickname)}</b>${s.journals?.length?`<details class="journal-record"><summary>학습 기록 · 누적 ${fmt(s.journalRewardTotal)}</summary>${s.journals.map(j=>`<p><b>${esc(j.name)} · +${fmt(j.reward)}</b><br><small>${esc(new Date(j.at).toLocaleString("ko-KR"))}</small><br>회사: ${esc(j.company)}<br>이유: ${esc(j.reason)}<br>AI: ${esc(j.feedback)}</p>`).join("")}</details>`:""}</td>
       <td>${fmt(s.cash)}</td>
       <td>${Number(s.holdingsCount||0)}</td>
       <td>${fmt(s.holdingsValue)}</td>
@@ -237,6 +237,7 @@ async function disableTeacher(loginId){
   try{await api(`/api/admin/teachers/${encodeURIComponent(loginId)}/disable`,{method:'POST',body:'{}'});toast('교사 계정을 비활성화했습니다.');await loadTeachers()}catch(e){toast(e.message)}
 }
 
-$('#loginBtn').onclick=login;$('#refreshKrMarketBtn').onclick=refreshKrMarket;$('#saveFeeBtn').onclick=saveFee;$('#createActionBtn').onclick=createCorporateAction;$('#refreshActionsBtn').onclick=loadActions;$('#teacherPassword').onkeydown=e=>{if(e.key==='Enter')login()};$('#logoutBtn').onclick=()=>{clearTeacherSession();actor=null;showApp()};$('#loadClassBtn').onclick=loadClass;$('#selectAllBtn').onclick=()=>{document.querySelectorAll('.student-select').forEach(x=>x.checked=true);updateSelection()};$('#clearAllBtn').onclick=()=>{document.querySelectorAll('.student-select').forEach(x=>x.checked=false);updateSelection()};$('#sendCommandBtn').onclick=sendCommand;$('#refreshCommandsBtn').onclick=loadCommands;$('#createTeacherBtn').onclick=createTeacher;$('#createClassBtn').onclick=createClass;$('#changePwBtn').onclick=changePassword;
+$('#loginBtn').onclick=login;$('#refreshKrMarketBtn').onclick=refreshKrMarket;$('#saveFeeBtn').onclick=saveFee;$('#createActionBtn').onclick=createCorporateAction;$('#refreshActionsBtn').onclick=loadActions;$('#teacherPassword').onkeydown=e=>{if(e.key==='Enter')login()};$('#logoutBtn').onclick=()=>{const portal=actor?.id?.startsWith('portal_');clearTeacherSession();actor=null;if(portal)location.href='https://t.seokam.es.kr/';else showApp()};$('#loadClassBtn').onclick=loadClass;$('#selectAllBtn').onclick=()=>{document.querySelectorAll('.student-select').forEach(x=>x.checked=true);updateSelection()};$('#clearAllBtn').onclick=()=>{document.querySelectorAll('.student-select').forEach(x=>x.checked=false);updateSelection()};$('#sendCommandBtn').onclick=sendCommand;$('#refreshCommandsBtn').onclick=loadCommands;$('#createTeacherBtn').onclick=createTeacher;$('#createClassBtn').onclick=createClass;$('#changePwBtn').onclick=changePassword;
 $('#scopeClassCode').onchange=showClassPrompt;
-restoreSession();
+if(token)restoreSession();else api('/api/teacher/login',{method:'POST',body:'{}'}).then(d=>{actor=d.actor;saveTeacherActor(actor);showApp()}).catch(()=>{actor=null;showApp()});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

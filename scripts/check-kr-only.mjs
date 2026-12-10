@@ -748,5 +748,5 @@ const dbSource = read('lib/db.js');
 assert.ok(dbSource.includes('getCorporateAction,'), '기업행동 단건 조회 함수가 DB 경계에 노출되어야 합니다.');
 
 const packageJson = JSON.parse(read('package.json'));
-assert.deepEqual(Object.keys(packageJson.dependencies || {}), ['pg'], '운영 의존성은 pg 하나만 유지해야 합니다.');
+assert.deepEqual(Object.keys(packageJson.dependencies || {}), ['pg','ws'], '운영 의존성은 DB와 KIS 웹소켓에 필요한 pg·ws만 허용합니다.');
 console.log(`국내 전용 시장 검사 통과 (${universeData.stocks.length.toLocaleString('ko-KR')}개 종목, 하루 1회 확인)`);
